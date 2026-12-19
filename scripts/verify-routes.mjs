@@ -34,7 +34,13 @@ const server = spawn(
   {
     stdio: ["ignore", "pipe", "pipe"],
     // Route checks must never send real email, even in a configured environment.
-    env: { ...process.env, RESEND_API_KEY: "", CONTACT_FROM_EMAIL: "", TURNSTILE_SECRET_KEY: "" },
+    env: {
+      ...process.env,
+      RESEND_API_KEY: "",
+      CONTACT_FROM_EMAIL: "",
+      CONTACT_TO_EMAIL: "",
+      TURNSTILE_SECRET_KEY: "",
+    },
   },
 );
 let logs = "";
@@ -45,13 +51,47 @@ server.stderr.on("data", (data) => {
   logs += data;
 });
 const base = `http://127.0.0.1:${port}`;
+const production = process.env.VERCEL_ENV === "production";
+const origin = "https://www.jjlowery.com";
+const articlePath = production
+  ? "/blog/published-article/"
+  : "/blog/fixture-article/";
 const visibleHtml = (html) =>
   html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+
+function verifyHeaders(response, studio = false) {
+  const { headers, url } = response;
+  assert.equal(headers.get("referrer-policy"), "strict-origin", url);
+  assert.equal(headers.get("x-content-type-options"), "nosniff", url);
+  assert.equal(
+    headers.get("permissions-policy"),
+    studio ? null : "camera=(), microphone=(), geolocation=()",
+    url,
+  );
+}
+
+function verifyIndexing(html, canonical, route) {
+  const links = [...html.matchAll(/<link\b[^>]*rel="canonical"[^>]*>/gi)];
+  assert.equal(links.length, canonical ? 1 : 0, route);
+  const robots = [...html.matchAll(/<meta\b[^>]*name="robots"[^>]*>/gi)];
+  if (canonical) {
+    assert.equal(links[0][0].match(/href="([^"]+)"/)?.[1], canonical, route);
+    assert.ok(robots.every(([tag]) => !tag.includes("noindex")), route);
+  } else {
+    assert.ok(robots.some(([tag]) => tag.includes("noindex")), route);
+    assert.ok(robots.every(([tag]) => !/\bindex\b/.test(tag)), route);
+  }
+}
 
 async function publicPage(route) {
   const response = await fetch(base + route);
   assert.equal(response.status, 200, route);
   const html = visibleHtml(await response.text());
+  if (process.env.PUBLISHED_FIXTURE) {
+    verifyHeaders(response);
+    const path = route.endsWith("/") ? route : route + "/";
+    verifyIndexing(html, production ? origin + path : null, route);
+  }
   assert.doesNotMatch(html, /class="studio-shell"|id="studio-title"/, route);
   return html;
 }
@@ -60,6 +100,8 @@ async function verifyStudioIsolation() {
   const response = await fetch(base + "/studio/");
   assert.equal(response.status, 200);
   const studio = visibleHtml(await response.text());
+  verifyHeaders(response, true);
+  verifyIndexing(studio, null, "/studio/");
   assert.match(studio, /class="studio-shell"/);
   assert.match(studio, /name="robots" content="noindex, nofollow"/);
   assert.doesNotMatch(studio, /aria-label="Main navigation"/);
@@ -97,11 +139,73 @@ async function verifyNavigationWithoutJavaScript() {
     return publicPage(link[1]);
   }
   const learn = await follow(await publicPage("/"), "/learn/");
-  const article = await follow(learn, "/blog/fixture-article/");
+  const article = await follow(learn, articlePath);
   assert.match(article, /<h1[^>]*>Local fixture article<\/h1>/);
   assert.match(article, /This article exists only during route checks\./);
   const portfolio = await follow(article, "/portfolio/");
   assert.match(portfolio, /<h1\b/);
+}
+
+async function verifySearchRoutes() {
+  const robots = await fetch(base + "/robots.txt");
+  const sitemap = await fetch(base + "/sitemap.xml");
+  for (const response of [robots, sitemap]) {
+    assert.equal(response.status, 200, response.url);
+    verifyHeaders(response);
+  }
+  const rules = await robots.text();
+  const xml = await sitemap.text();
+  const urls = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => m[1]);
+  assert.match(rules, /^User-Agent: \*$/im);
+  const reviews = [
+    "/design-review/article/",
+    "/design-review/about/",
+    "/design-review/about/story/",
+  ];
+  if (production) {
+    assert.match(rules, /^Allow: \/$/im);
+    assert.doesNotMatch(rules, /^Disallow:/im);
+    assert.match(rules, /^Sitemap: https:\/\/www\.jjlowery\.com\/sitemap\.xml$/im);
+    // The published About fixture has no story. Preview supplies a proposal.
+    const paths = [
+      "/", "/about/", "/portfolio/", "/learn/", "/blog/", "/resume/",
+      "/contact/", "/privacy/", articlePath,
+      ...caseRoutes.map((route) => route.replace(/\/?$/, "/")),
+    ];
+    assert.deepEqual(urls.sort(), paths.map((path) => origin + path).sort());
+    // These App Router notFound() responses have no initial error-page body.
+    // Check status and indexing separately from the readable 404 suite.
+    for (const route of ["/about/story/", ...reviews]) {
+      for (const method of ["GET", "HEAD"]) {
+        const response = await fetch(base + route, { method });
+        assert.equal(response.status, 404, route);
+        verifyHeaders(response);
+        if (method === "GET") {
+          verifyIndexing(visibleHtml(await response.text()), null, route);
+        }
+      }
+    }
+  } else {
+    assert.match(rules, /^Disallow: \/$/im);
+    assert.doesNotMatch(rules, /^Sitemap:/im);
+    assert.deepEqual(urls, []);
+    await publicPage("/about/story/");
+    for (const route of reviews) {
+      const review = await fetch(base + route);
+      assert.equal(review.status, 200, route);
+      verifyIndexing(visibleHtml(await review.text()), null, route);
+    }
+  }
+  await publicPage("/privacy/");
+  const asset = await fetch(base + "/images/profile-shoulder-320.webp");
+  assert.equal(asset.status, 200);
+  verifyHeaders(asset);
+  await asset.arrayBuffer();
+  const nestedStudio = await fetch(base + "/studio/structure/");
+  assert.equal(nestedStudio.status, 200);
+  verifyHeaders(nestedStudio, true);
+  verifyIndexing(visibleHtml(await nestedStudio.text()), null, "nested Studio");
+  console.log("Crawler rules, published sitemap, canonicals and response headers PASS");
 }
 
 try {
@@ -115,9 +219,13 @@ try {
   if (process.env.PUBLISHED_FIXTURE) {
     await verifyStudioIsolation();
     await verifyNavigationWithoutJavaScript();
+    await verifySearchRoutes();
     console.log("Studio isolation and no-script article navigation PASS");
   }
   for (const route of [
+    ...(production && process.env.PUBLISHED_FIXTURE
+      ? ["/blog/fixture-article/"]
+      : []),
     "/blog/does-not-exist/",
     "/work/does-not-exist/",
     "/blog/drafts.secret/",
@@ -129,6 +237,7 @@ try {
       assert.equal(response.status, 404, route + " " + method);
       if (method === "HEAD") continue;
       const html = visibleHtml(await response.text());
+      verifyIndexing(html, null, route);
       assert.match(html, /<h1\b/, route);
       assert.match(html, /This path doesn’t lead to a page\./, route);
       assert.match(html, /<main\b/, route);

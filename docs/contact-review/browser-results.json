@@ -235,7 +235,7 @@
   },
   "delivery": {
     "provider": "Existing owner Resend account",
-    "recipient": "jamesjoelowery@gmail.com",
+    "recipient": "[redacted]",
     "replyTo": "Validated visitor email",
     "liveProviderAcceptance": "Unverified",
     "gmailReceipt": "Unverified",

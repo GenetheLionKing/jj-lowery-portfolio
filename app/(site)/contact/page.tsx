@@ -1,11 +1,13 @@
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
+import { publicAlternates } from "@/content/indexing";
 import { ContactForm } from "@/components/contact-form";
 import { SocialIcon } from "@/components/icons";
 import { ProfileImage } from "@/components/profile-image";
 import { socialLinks } from "@/data/profile";
 
 export const metadata: Metadata = {
+  alternates: publicAlternates("/contact/"),
   title: "Contact",
   description: "Get in touch with JJ Lowery on social media or send an email.",
 };

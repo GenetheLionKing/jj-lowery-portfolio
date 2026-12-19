@@ -1,6 +1,7 @@
 import { AppPageAnalytics } from "@/components/app-analytics";
 import { EditorialPage } from "@/components/editorial-page";
 import type { Metadata } from "next";
+import { publicAlternates } from "@/content/indexing";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPublicContent } from "@/content/public";
@@ -9,14 +10,16 @@ import {
   isAboutEditorialReview,
 } from "@/content/about-proposal";
 import { AboutReviewNote } from "@/components/about-review-note";
-export const metadata: Metadata = {
-  title: "My story",
-  description:
-    "The business experience behind JJ Lowery’s approach to systems analysis.",
-  ...(isAboutEditorialReview()
-    ? { robots: { index: false, follow: false } }
-    : {}),
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { about } = await getPublicContent();
+  return {
+    alternates: about?.story.length ? publicAlternates("/about/story/") : undefined,
+    title: "My story",
+    description:
+      "The business experience behind JJ Lowery’s approach to systems analysis.",
+  };
+}
+
 export default async function StoryPage() {
   const { about: published } = await getPublicContent();
   if (!published) notFound();

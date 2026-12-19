@@ -1,5 +1,6 @@
 import type { GetStaticPaths, GetStaticProps } from "next";
 import { ReadingArticlePage } from "@/components/reading-article";
+import { canonicalUrl } from "@/content/indexing";
 import { PostMetadata } from "@/components/post-metadata";
 import { loadDetailContent, serializableProps } from "@/content/detail";
 import {
@@ -8,7 +9,11 @@ import {
   type RecentArticle,
 } from "@/content/article";
 import type { Article } from "@/content/model";
-type Props = { article: Article; recent: RecentArticle[] };
+type Props = {
+  canonical: string | null;
+  article: Article;
+  recent: RecentArticle[];
+};
 export const getStaticPaths: GetStaticPaths = async () => {
   const { articles } = await loadDetailContent();
   return {
@@ -26,16 +31,18 @@ export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
   if (!article) return { notFound: true, revalidate: 60 };
   return {
     props: serializableProps({
+      canonical: canonicalUrl(`/blog/${article.slug}/`),
       article,
       recent: recentArticles(cases, articles, `/blog/${article.slug}/`),
     }),
     revalidate: 60,
   };
 };
-export default function ArticlePage({ article, recent }: Props) {
+export default function ArticlePage({ article, recent, canonical }: Props) {
   return (
     <>
       <PostMetadata
+        canonical={canonical}
         title={article.seoTitle ?? article.title}
         description={article.seoDescription ?? article.summary}
       />

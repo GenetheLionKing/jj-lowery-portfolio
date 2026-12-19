@@ -1,5 +1,3 @@
-export const contactEmail = "jamesjoelowery@gmail.com";
-
 export type ContactValues = { name: string; email: string; message: string };
 export type ContactField = keyof ContactValues;
 export type ContactState = {

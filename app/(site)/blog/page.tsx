@@ -1,10 +1,12 @@
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
+import { publicAlternates } from "@/content/indexing";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { getPublicContent } from "@/content/public";
 import { blogItems } from "@/content/catalog";
 import { BlogFeature } from "@/components/blog-feature";
 export const metadata: Metadata = {
+  alternates: publicAlternates("/blog/"),
   title: "Blog",
   description: "Small observations about how systems should work.",
 };

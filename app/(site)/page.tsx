@@ -1,5 +1,6 @@
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
+import { publicAlternates } from "@/content/indexing";
 import { ProfileImage } from "@/components/profile-image";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { getPublicContent } from "@/content/public";
@@ -7,6 +8,7 @@ import { homeItems } from "@/content/catalog";
 import { profile } from "@/data/profile";
 
 export const metadata: Metadata = {
+  alternates: publicAlternates("/"),
   title: { absolute: "JJ Lowery" },
   description: profile.description,
   openGraph: {
