@@ -8,7 +8,7 @@ A compact portfolio with a clean central portrait, two plain-language roles, and
 
 ## Stack
 
-Next.js 16.3.4, React 19.2.8, strict TypeScript, pnpm 10.30.3, Node >=22.12, plain CSS and system fonts. This publishing Preview changes export-only output to cached Next rendering with 60-second incremental static regeneration. New published URLs and edits can appear without a rebuild hook. Indexes use published content and author placement tags; there are no visitor tag filters.
+Next.js 16.5.2, React 19.2.8, strict TypeScript, pnpm 10.30.3, Node 26.x, plain CSS and system fonts. This publishing Preview changes export-only output to cached Next rendering with 60-second incremental static regeneration. New published URLs and edits can appear without a rebuild hook. Indexes use published content and author placement tags; there are no visitor tag filters.
 
 Sanity Studio 6.17.0 provides editing on its own route; next-sanity 13.3.4 embeds it. The public pages use validated, published-only, token-free server reads. Portable Text renders article content on the server. Public production pages collect automatic GA4 page views for the owner-approved destination, with no opt-in prompt; Studio, previews and local development are excluded. See [Analytics scope and verification](docs/analytics.md). No remote fonts, animation package, video or WebGL is added.
 
@@ -16,16 +16,25 @@ The homepage, indexes, About and résumé use App Router Server Components. Arti
 
 ## Local review
 
+Use Node 26.x (`.node-version` and `engines.node`) and pnpm 10.30.3 (`packageManager`). The [Portfolio PR checks workflow](.github/workflows/pr-check.yml) runs the same commands on every pull request under the job name **Portfolio check**.
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm check
-pnpm test:content
+```
+
+`pnpm check` discovers `tests/**/*.test.ts` and runs a production build and HTTP checks in a temporary directory under `review/`. Local fixtures supply published records including an article and case studies. No Sanity project, mail credentials or other secrets are needed. The fixture build is separate from the site's `.next/` output.
+
+For a local preview using the normal site configuration, run a separate build.
+
+```sh
+pnpm build
 PORT=3130 pnpm preview
 ```
 
 Open [127.0.0.1:3130](http://127.0.0.1:3130). Preview binds only to loopback and serves the production build in `.next/`. `pnpm dev` remains available. Set `NEXT_TELEMETRY_DISABLED=1` to disable local Next build/development telemetry.
 
-With both public Sanity identifiers unset, local and Preview builds use repository content and explicitly label proposed writing. `/studio/` explains that editing is not connected. Unconfigured Vercel Production rejects seed content. Partial or malformed configuration fails closed; a configured CMS never falls back to seed content when a record is unpublished. This is not an operational CMS until separately authorized setup and real owner workflow verification are complete. See [the exact setup bundle](docs/publishing-setup.md).
+With both public Sanity identifiers unset, normal local and Preview builds have no published records. Routes such as `/resume/` return 404 and `/studio/` shows setup instructions. Vercel Production requires both identifiers. Partial or malformed configuration fails closed. See [the setup guide](docs/publishing-setup.md).
 
 See [publishing verification](docs/publishing-verification.md) for screenshots, measured performance, fresh code review and no-JavaScript/cache-transition regression evidence. This draft is for review and must not be merged into Production yet.
 
@@ -37,7 +46,7 @@ See [publishing verification](docs/publishing-verification.md) for screenshots, 
 | `pnpm check`             | Lint, types, content/Studio tests, build and HTTP routes   |
 | `pnpm preview`           | Local production preview                                   |
 | `pnpm test:content`      | Content boundaries, migration and native Studio validation |
-| `pnpm test:routes`       | Built HTML/HTTP status and missing-route HTML regressions  |
+| `pnpm test:routes`       | Check a built site with article, case and résumé content  |
 | `pnpm content:seed`      | Generate local NDJSON only; does not import or publish     |
 | `pnpm assets:build`      | Rebuild retained second-pass portraits and work images     |
 | `pnpm portrait:build`    | Rebuild the retained first-pass portrait derivatives       |

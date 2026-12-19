@@ -15,6 +15,8 @@ const articleRoutes = Object.keys(manifest.routes).filter((route) =>
 const caseRoutes = Object.keys(manifest.routes).filter((route) =>
   /^\/work\/[^/]+\/?$/.test(route),
 );
+assert.ok(articleRoutes.length > 0, "Expected a prerendered article route");
+assert.ok(caseRoutes.length > 0, "Expected a prerendered case route");
 const socket = createServer();
 await new Promise((resolve) => socket.listen(0, "127.0.0.1", resolve));
 const port = socket.address().port;
@@ -82,7 +84,9 @@ try {
     assert.match(visibleHtml(await response.text()), /<h1\b/, route);
   }
   for (const route of ["/about/", "/portfolio/", "/learn/", "/blog/"]) {
-    const html = visibleHtml(await (await fetch(base + route)).text());
+    const response = await fetch(base + route);
+    assert.equal(response.status, 200, route);
+    const html = visibleHtml(await response.text());
     assert.equal(
       (html.match(/href="\/blog\/"[^>]*>Blog<\/a>/g) ?? []).length,
       2,
