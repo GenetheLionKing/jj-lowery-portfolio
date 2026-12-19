@@ -8,6 +8,14 @@ Read [the Portfolio UI skill](.agents/skills/portfolio-ui-design/SKILL.md) and c
 
 Preserve the simple editorial presentation, shared cards, centered article structure, rich-text Post editor, independent placement checkboxes and existing URLs. Retain JJ's identity, owner-approved portrait and factual qualifications, including conceptual work, AI assistance and helper-only measurements. Use the existing Next/React/TypeScript stack, plain CSS, system fonts and responsive assets; keep public reading available without JavaScript and Studio isolated from public pages.
 
+## Five invariants
+
+1. Public reads request only published content without a token. See [content tests](tests/content.test.ts), `mock transport observes token-free published reads, and errors fail closed`.
+2. A configured CMS must never silently substitute seeds for missing records. See [content tests](tests/content.test.ts), `configured empty/unpublished content remains empty rather than resurrecting seed`. This checks the decoder. Verify real unpublishing and cache transitions separately.
+3. Public pages must not load Studio. [Route checks](scripts/verify-routes.mjs) run `verifyStudioIsolation` against the Studio shell and App Router client manifests. Inspect browser requests separately for runtime loads, including Pages Router details.
+4. Reading and navigation must work without JavaScript. [Route checks](scripts/verify-routes.mjs) run `verifyNavigationWithoutJavaScript` through server-rendered links and article text. Browser visibility and keyboard use still need manual review.
+5. Failed or unavailable contact verification must block mail. See [contact tests](tests/contact.test.ts), `all verification failures preserve text and prevent delivery, including expired/replayed tokens and outages`. These use mocks and do not establish provider availability.
+
 ## Verification and handback
 
 For UI changes, inspect the rendered result at 320, 390, 768 and 1440 CSS pixels. Capture and actually review desktop and mobile screenshots of affected pages and themes; fix visible hierarchy, wrapping, crop and overflow defects before handback. Exercise affected controls and keyboard focus. Check contrast, reduced motion, 200% zoom, no-JavaScript reading and résumé print behavior where the change affects them. Report the routes, widths, screenshot paths and verification limits. Screenshots alone do not prove functional or accessibility correctness.

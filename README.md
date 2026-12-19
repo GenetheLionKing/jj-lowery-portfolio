@@ -1,6 +1,8 @@
 # JJ Lowery · Systems portfolio
 
-A compact portfolio with a clean central portrait, two plain-language roles, and three image-led work samples. The two Vector studies carry the systems-analysis evidence. The third describes this actual portfolio. AI-assisted development, conceptual deliverables, and helper-only performance measurements remain explicit.
+JJ Lowery’s portfolio pairs a portrait and two roles with selected work, articles, an About page and a résumé. Published Posts control which work appears on the homepage. The case studies distinguish conceptual deliverables, AI-assisted development and helper-only performance measurements.
+
+Start with [local review](#local-review). For a handback, see [publication and evidence](#publication-and-evidence) and the [cloud handoff guide](docs/cloud-handoff.md).
 
 ## Codex UI guidance
 
@@ -8,11 +10,9 @@ A compact portfolio with a clean central portrait, two plain-language roles, and
 
 ## Stack
 
-Next.js 16.5.2, React 19.2.8, strict TypeScript, pnpm 10.30.3, Node 26.x, plain CSS and system fonts. This publishing Preview changes export-only output to cached Next rendering with 60-second incremental static regeneration. New published URLs and edits can appear without a rebuild hook. Indexes use published content and author placement tags; there are no visitor tag filters.
+Next.js 16.5.2, React 19.2.8, strict TypeScript, plain CSS and system fonts. Sanity Studio 6.17.0 runs under `/studio/` through next-sanity 13.3.4. Public pages read published content on the server without a token. See [Analytics scope and verification](docs/analytics.md) for production-only page views.
 
-Sanity Studio 6.17.0 provides editing on its own route; next-sanity 13.3.4 embeds it. The public pages use validated, published-only, token-free server reads. Portable Text renders article content on the server. Public production pages collect automatic GA4 page views for the owner-approved destination, with no opt-in prompt; Studio, previews and local development are excluded. See [Analytics scope and verification](docs/analytics.md). No remote fonts, animation package, video or WebGL is added.
-
-The homepage, indexes, About and résumé use App Router Server Components. Article and case-detail routes use Next Pages blocking ISR so missing/unpublished content returns a readable native 404 without JavaScript. Their content renders into initial HTML and uses normal Next hydration. The existing theme toggle and résumé print button remain. The CMS editor is isolated under `/studio/`; its runtime is not imported by public pages. Next includes its normal navigation runtime. Links disable speculative prefetching. Reading and ordinary navigation work without JavaScript.
+The App Router serves the homepage, indexes and singletons. The Pages Router serves article and case details with blocking fallback. Both use 60-second revalidation. Published edits can appear on subsequent requests without a rebuild. Missing details return a readable 404. Ordinary links and article text work without JavaScript.
 
 ## Local review
 
@@ -25,18 +25,27 @@ pnpm check
 
 `pnpm check` discovers `tests/**/*.test.ts` and runs a production build and HTTP checks in a temporary directory under `review/`. Local fixtures supply published records including an article and case studies. No Sanity project, mail credentials or other secrets are needed. The fixture build is separate from the site's `.next/` output.
 
-For a local preview using the normal site configuration, run a separate build.
+### Local preview
+
+For a quick development server, run `pnpm dev --hostname 127.0.0.1`. To preview an optimized build, use the following commands from the repository root. Stop any development server using the same build directory first.
 
 ```sh
 pnpm build
 PORT=3130 pnpm preview
 ```
 
-Open [127.0.0.1:3130](http://127.0.0.1:3130). Preview binds only to loopback and serves the production build in `.next/`. `pnpm dev` remains available. Set `NEXT_TELEMETRY_DISABLED=1` to disable local Next build/development telemetry.
+Open [the loopback preview](http://127.0.0.1:3130). This serves the normal `.next/` build. Rebuild after changing public environment values.
 
-With both public Sanity identifiers unset, normal local and Preview builds have no published records. Routes such as `/resume/` return 404 and `/studio/` shows setup instructions. Vercel Production requires both identifiers. Partial or malformed configuration fails closed. See [the setup guide](docs/publishing-setup.md).
+- **Without CMS access**, leave both Sanity identifiers unset. The homepage and indexes render without published Posts. About, résumé and missing detail URLs return 404. Studio shows setup instructions. Use `/design-review/article/` to inspect the article template with local content.
+- **With authorized published data**, set both `NEXT_PUBLIC_SANITY_PROJECT_ID` and `NEXT_PUBLIC_SANITY_DATASET` in an ignored `.env.local` using the approved values. Keep tokens out of public variables. Partial or invalid configuration fails. Vercel Production requires both identifiers. See [configuration validation](content/config.ts) and [published reads](content/read.ts).
 
-See [publishing verification](docs/publishing-verification.md) for screenshots, measured performance, fresh code review and no-JavaScript/cache-transition regression evidence. This draft is for review and must not be merged into Production yet.
+### Contact verification
+
+`/contact/` offers social links and an email form. Leave the contact variables unset for routine review. Run `pnpm check` to exercise field validation, failed verification and retained text without sending mail. The form can post without JavaScript, but sending requires the Turnstile widget. Local `pnpm preview` alone does **not** disable delivery. The [delivery guard](lib/contact-delivery.ts) blocks it when `VERCEL_ENV` is `preview`.
+
+For an authorized deployment, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is public. The server uses `TURNSTILE_SECRET_KEY` and the exact, comma-separated `TURNSTILE_ALLOWED_HOSTNAMES` to [verify](lib/contact-turnstile.ts) the hostname and `contact` action before delivery. Resend uses server-only `RESEND_API_KEY` and `CONTACT_FROM_EMAIL`. Never commit values or use real submissions for routine testing. See the [contact verification record](docs/contact-turnstile.md).
+
+### Commands
 
 | Command                  | Purpose                                                    |
 | ------------------------ | ---------------------------------------------------------- |
@@ -54,24 +63,27 @@ See [publishing verification](docs/publishing-verification.md) for screenshots, 
 
 ## Routes and content
 
-- `/`: analyst/builder hero and selected work
-- `/about/`: editable background, strengths, guitar interest and builds; tagged post main images supply the photo strip
-- `/about/story/`: longer background from the About singleton
-- `/portfolio/`: published posts tagged Portfolio, including original cases
-- `/learn/`: curated educational articles, cases and external resources
-- `/blog/` and `/blog/[slug]/`: articles, guides and individual posts
-- `/studio/`: authenticated Sanity editor after authorized setup; honest setup screen beforehand
-- `/contact/`: owner-confirmed LinkedIn, X, and Instagram links
-- `/work/vector-income-architecture/`: conceptual income model and requirements
-- `/work/vector-performance-investigation/`: investigation with qualified helper measurements
-- `/work/portfolio-design/`: this portfolio's actual design and development
-- `/work/bgm-budget-pacing/`: retained historical URL, not promoted by selected work or résumé
-- `/resume/`: HTML résumé and one-page Letter print layout
-- `/privacy/`: factual Analytics disclosure, linked from the shared footer
+| Route | What to expect |
+| --- | --- |
+| `/` | Analyst and builder introduction at `/#about`. The `/#work` section appears when Posts have Home placement. |
+| `/about/`, `/about/story/` | Published About singleton and its story. An empty story returns 404 outside editorial review. |
+| `/portfolio/`, `/learn/`, `/blog/` | Each index uses its own Post placement. Separate Resource records do not populate Learn. |
+| `/blog/[slug]/`, `/work/[slug]/` | Published in-site articles and case studies. External or custom destinations link directly to their targets. |
+| `/resume/` | Direct résumé URL with a print control. The shared navigation omits it. |
+| `/contact/`, `/privacy/` | LinkedIn, X, Instagram and the [contact form](#contact-verification), plus a separate privacy disclosure. |
+| `/studio/` | Setup instructions without configuration. With configuration, authorized editors can use the Post form and Preview. |
 
-The header and footer repeat About, Portfolio, Learn, Blog and Contact. Résumé navigation is hidden by request; the direct page, singleton editor and print layout remain. Homepage anchors `/#about` and `/#work` remain usable. `content/public.ts` supplies published content to App pages; `content/detail.ts` supplies server-only static props for detail routes. Separate X, LinkedIn and Instagram icons use the owner's confirmed public URLs. The existing light/dark preference remains.
+The existing case URLs are `/work/vector-income-architecture/`, `/work/vector-performance-investigation/`, `/work/portfolio-design/` and `/work/bgm-budget-pacing/`. Each requires its published record. The shared header and footer link to About, Portfolio, Learn, Blog and Contact.
 
-Original professional facts live in `data/profile.ts`; supporting evidence lives in `data/case-studies.ts`. A single Post editor supports ordinary writing and optional structured case layouts. Placement tags (`about-gallery`, `learn`, `portfolio`, `home`) control listings without duplicating a post or changing its URL. Topic tags are editorial metadata. About thumbnails use the post's main image and link to its canonical detail page; missing images and drafts are omitted. No personal-story posts/photos have been selected yet, so this Preview does not fabricate a gallery.
+### Editorial review routes
+
+The [review layout](app/%28site%29/design-review/layout.tsx) marks its pages noindex and returns 404 on Vercel Production. Use `/design-review/article/` for the local article example and `/design-review/about/` or `/design-review/about/story/` for proposed About sections. Both About examples require a published About record.
+
+In development and Vercel Preview, the ordinary About and story pages also show an editorial notice and [fill selected missing sections](content/about-proposal.ts) from the proposal. This leaves the CMS unchanged. Production uses the published fields.
+
+### Content sources
+
+Original professional facts live in `data/profile.ts`; supporting evidence lives in `data/case-studies.ts`. A single Post editor supports ordinary writing and optional structured case layouts. Placement tags (`about-gallery`, `learn`, `portfolio`, `home`, `blog`) control listings without duplicating a post or changing its URL. Topic tags are editorial metadata. The About gallery requires a main image and links to each Post’s destination. See [placement rules](content/catalog.ts).
 
 Structured repository seeds are in `content/seed.ts`; schemas and validation are in `studio/` and `content/model.ts`. The migration preserves every existing case-study field. Proposed original articles, curated resources and expanded About are draft IDs in the generated import. No degree, certification, employer, testimonial, publication date or metric was invented. Guitar interest is supported by JJ's direct report, with no invented duration or ability rating. Historical documentation does not verify formal training. Keep the distinction between requirements and completed outcomes, and between measured helper time and end-to-end latency.
 
@@ -87,12 +99,17 @@ The second pass takes the broad composition of the owner's Adham Dannaway refere
 
 ## Publication and evidence
 
-The existing Vercel project is `jj-lowery-portfolio` in `genethelionkings-projects`. The Git production branch is `main`; feature branches receive previews. Verify the actual commit status, deployment metadata, and live domain for each release. The configured production runtime is Node 24.x.
+JJ’s existing explicit authorization covering the requested change through release is sufficient. No separate sign-off is needed for each commit within that scope. Read-only requests and backlog items do not authorize implementation or release. CMS publication, settings changes and live mail need separate authorization.
 
-The redesign, About / Portfolio / Contact expansion and corrected version 2 portrait were reviewed, approved and published through PRs #2, #3 and #4. This publishing branch is authorized for a draft PR and Preview only. It must not merge or publish to Production before explicit release authorization, CMS setup and actual owner-workflow verification. Code/builds do not provision a Sanity project, grant access, create tokens, change environment variables or create deployment hooks.
+1. Confirm the scope, branch, base and exact commit with `git status -sb` and `git rev-parse HEAD`. Run `pnpm check` and `git diff --check`. Follow [the review requirements](AGENTS.md) for UI changes.
+2. Push the feature branch and open a PR against `main` within the authorized scope. Match the Vercel Preview to the PR head SHA before reviewing it. Check [deployment exclusions](vercel.json) and report missing or inaccessible previews explicitly.
+3. Require independent review of the exact PR head and passing checks, including **Portfolio check**. If the head changes, repeat review and checks on the new commit. For an authorized release, squash-merge the PR into `main`. Never push directly to `main`.
+4. Match the resulting squash commit to the Vercel Production deployment and its assigned domain. Confirm the affected routes on the approved target before reporting it live. Record checks, evidence and remaining gaps. For cloud work, complete the [mandatory Mac handoff](docs/cloud-handoff.md#mandatory-cloud-to-mac-synchronization).
 
-See [second-pass verification](docs/second-pass-verification.md) and the [desktop](docs/design-review/home-desktop.webp) / [mobile](docs/design-review/home-mobile.webp) review screenshots. `docs/redesign-verification.md` records the superseded first pass; `docs/verification.md` records historical v0.1 checks.
+### Historical evidence
 
-See [local page verification](docs/local-pages-verification.md) for this draft’s copy sources, checks, local screenshots, and review gaps.
+The redesign, page expansion and portrait shipped through PRs #2–4. The following records describe earlier checkpoints and do not confer release or publishing approval.
 
-The latest [whole-site design review](docs/publishing-design-review.md) covers the split index heroes, featured Blog layout and About résumé CTA removal. [Cloud handoff](docs/cloud-handoff.md) records tools, access and mandatory safe Mac synchronization.
+- [Second-pass verification](docs/second-pass-verification.md), [desktop](docs/design-review/home-desktop.webp) and [mobile](docs/design-review/home-mobile.webp) screenshots, [first pass](docs/redesign-verification.md) and [initial checks](docs/verification.md)
+- [Local page verification](docs/local-pages-verification.md) and [whole-site design review](docs/publishing-design-review.md)
+- [Publishing setup](docs/publishing-setup.md) and [publishing verification](docs/publishing-verification.md)

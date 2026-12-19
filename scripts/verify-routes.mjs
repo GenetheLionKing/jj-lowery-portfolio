@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
-import { readFile } from "node:fs/promises";
+import { glob, readFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 
 // Tests the built server's real HTTP/HTML, without executing hydration scripts.
@@ -47,6 +47,63 @@ server.stderr.on("data", (data) => {
 const base = `http://127.0.0.1:${port}`;
 const visibleHtml = (html) =>
   html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, "");
+
+async function publicPage(route) {
+  const response = await fetch(base + route);
+  assert.equal(response.status, 200, route);
+  const html = visibleHtml(await response.text());
+  assert.doesNotMatch(html, /class="studio-shell"|id="studio-title"/, route);
+  return html;
+}
+
+async function verifyStudioIsolation() {
+  const response = await fetch(base + "/studio/");
+  assert.equal(response.status, 200);
+  const studio = visibleHtml(await response.text());
+  assert.match(studio, /class="studio-shell"/);
+  assert.match(studio, /name="robots" content="noindex, nofollow"/);
+  assert.doesNotMatch(studio, /aria-label="Main navigation"/);
+
+  // Check the built App Router client references as well as the HTML.
+  // Require both sides so a Next manifest format change cannot silently pass.
+  let studioFound = false;
+  let homeFound = false;
+  const manifests = glob(".next/server/app/**/page_client-reference-manifest.js");
+  for await (const file of manifests) {
+    const references = await readFile(file, "utf8");
+    const path = file.replaceAll("\\", "/");
+    if (path.includes("/app/studio/")) {
+      assert.match(references, /\/studio\/loader\.tsx/, file);
+      studioFound = true;
+    } else {
+      assert.doesNotMatch(references, /\/studio\/loader\.tsx/, file);
+      if (path.endsWith("/(site)/page_client-reference-manifest.js")) {
+        homeFound = true;
+      }
+    }
+  }
+  assert.ok(
+    studioFound && homeFound,
+    "Expected Studio and home client manifests",
+  );
+}
+
+async function verifyNavigationWithoutJavaScript() {
+  // Follow only expected local anchors in the HTML, never links from scripts.
+  async function follow(html, destination) {
+    const links = html.matchAll(/<a\b[^>]*?\shref="([^"]+)"/g);
+    const link = Array.from(links).find((match) => match[1] === destination);
+    assert.ok(link, `Missing anchor to ${destination}`);
+    return publicPage(link[1]);
+  }
+  const learn = await follow(await publicPage("/"), "/learn/");
+  const article = await follow(learn, "/blog/fixture-article/");
+  assert.match(article, /<h1[^>]*>Local fixture article<\/h1>/);
+  assert.match(article, /This article exists only during route checks\./);
+  const portfolio = await follow(article, "/portfolio/");
+  assert.match(portfolio, /<h1\b/);
+}
+
 try {
   for (let i = 0; i < 80; i++) {
     try {
@@ -54,6 +111,11 @@ try {
     } catch {}
     if (i === 79) throw Error("Built server did not become ready: " + logs);
     await delay(125);
+  }
+  if (process.env.PUBLISHED_FIXTURE) {
+    await verifyStudioIsolation();
+    await verifyNavigationWithoutJavaScript();
+    console.log("Studio isolation and no-script article navigation PASS");
   }
   for (const route of [
     "/blog/does-not-exist/",
@@ -79,14 +141,10 @@ try {
     }
   }
   for (const route of [...articleRoutes, ...caseRoutes, "/resume/"]) {
-    const response = await fetch(base + route);
-    assert.equal(response.status, 200, route);
-    assert.match(visibleHtml(await response.text()), /<h1\b/, route);
+    assert.match(await publicPage(route), /<h1\b/, route);
   }
   for (const route of ["/about/", "/portfolio/", "/learn/", "/blog/"]) {
-    const response = await fetch(base + route);
-    assert.equal(response.status, 200, route);
-    const html = visibleHtml(await response.text());
+    const html = await publicPage(route);
     assert.equal(
       (html.match(/href="\/blog\/"[^>]*>Blog<\/a>/g) ?? []).length,
       2,
@@ -98,9 +156,7 @@ try {
       route,
     );
   }
-  const contactResponse = await fetch(base + "/contact/");
-  assert.equal(contactResponse.status, 200);
-  const contactHtml = visibleHtml(await contactResponse.text());
+  const contactHtml = await publicPage("/contact/");
   assert.match(contactHtml, /<h1\b[^>]*>contact\.<\/h1>/);
   const form = contactHtml.match(
     /<form\b[^>]*class="contact-form"[^>]*>([\s\S]*?)<\/form>/,
