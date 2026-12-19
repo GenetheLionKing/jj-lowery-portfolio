@@ -7,9 +7,9 @@
     "build": "next build",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
-    "check": "pnpm lint && pnpm typecheck && pnpm test:content && pnpm build && pnpm test:routes",
+    "check": "pnpm lint && pnpm typecheck && pnpm test:content && node --import tsx scripts/check-routes.ts",
     "preview": "next start --hostname 127.0.0.1",
-    "test:content": "node --import tsx --test tests/content.test.ts tests/studio.test.ts tests/article.test.ts tests/contact.test.ts tests/contact-verification.test.ts tests/about-sections.test.ts tests/about-gallery.test.ts tests/post-image-framing.test.ts tests/analytics.test.ts tests/about-carousels.test.ts",
+    "test:content": "node --import tsx --test \"tests/**/*.test.ts\"",
     "content:seed": "node --import tsx scripts/content-seed.ts",
     "portrait:build": "node scripts/portrait.mjs",
     "portrait:shoulder": "node scripts/portrait-shoulder.mjs",
@@ -41,7 +41,7 @@
     "typescript": "^5.9.3"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": "26.x"
   },
   "packageManager": "pnpm@10.30.3+sha512.c961d1e0a2d8e354ecaa5166b822516668b7f44cb5bd95122d590dd81922f606f5473b6d23ec4a5be05e7fcd18e8488d47d978bbe981872f1145d06e9a740017"
 }
