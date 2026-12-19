@@ -1,10 +1,12 @@
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
+import { publicAlternates } from "@/content/indexing";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { IndexHero } from "@/components/index-hero";
 import { getPublicContent } from "@/content/public";
 import { portfolioItems } from "@/content/catalog";
 export const metadata: Metadata = {
+  alternates: publicAlternates("/portfolio/"),
   title: "Portfolio",
   description: "Selected systems work on Vector and this site.",
 };

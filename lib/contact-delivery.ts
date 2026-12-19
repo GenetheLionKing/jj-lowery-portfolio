@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import {
-  contactEmail,
   initialContactState,
   type ContactState,
   type ContactValues,
@@ -20,12 +19,17 @@ export async function deliverContactMessage(
     throw new Error("Contact delivery is disabled in Preview.");
   }
   const from = env.CONTACT_FROM_EMAIL;
-  if (!env.RESEND_API_KEY || !emailAddress.safeParse(from).success) {
+  const recipient = emailAddress.safeParse(env.CONTACT_TO_EMAIL);
+  if (
+    !env.RESEND_API_KEY ||
+    !emailAddress.safeParse(from).success ||
+    !recipient.success
+  ) {
     throw new Error("Contact delivery configuration is incomplete.");
   }
   const body = {
     from: `JJ Lowery website <${from}>`,
-    to: [contactEmail],
+    to: [recipient.data],
     reply_to: values.email.trim(),
     subject: "New message from jjlowery.com",
     text: `Name: ${values.name.trim()}\nEmail: ${values.email.trim()}\n\n${values.message.trim()}`,

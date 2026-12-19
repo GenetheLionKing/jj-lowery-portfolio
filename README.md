@@ -23,7 +23,7 @@ pnpm install --frozen-lockfile
 pnpm check
 ```
 
-`pnpm check` discovers `tests/**/*.test.ts` and runs a production build and HTTP checks in a temporary directory under `review/`. Local fixtures supply published records including an article and case studies. No Sanity project, mail credentials or other secrets are needed. The fixture build is separate from the site's `.next/` output.
+`pnpm check` discovers `tests/**/*.test.ts` and runs optimized builds and HTTP checks for Preview and Production in separate temporary directories under `review/`. Local fixtures supply published records including an article and case studies. No Sanity project, mail credentials or other secrets are needed. The builds leave the site's `.next/` output separate.
 
 ### Local preview
 
@@ -43,7 +43,9 @@ Open [the loopback preview](http://127.0.0.1:3130). This serves the normal `.nex
 
 `/contact/` offers social links and an email form. Leave the contact variables unset for routine review. Run `pnpm check` to exercise field validation, failed verification and retained text without sending mail. The form can post without JavaScript, but sending requires the Turnstile widget. Local `pnpm preview` alone does **not** disable delivery. The [delivery guard](lib/contact-delivery.ts) blocks it when `VERCEL_ENV` is `preview`.
 
-For an authorized deployment, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is public. The server uses `TURNSTILE_SECRET_KEY` and the exact, comma-separated `TURNSTILE_ALLOWED_HOSTNAMES` to [verify](lib/contact-turnstile.ts) the hostname and `contact` action before delivery. Resend uses server-only `RESEND_API_KEY` and `CONTACT_FROM_EMAIL`. Never commit values or use real submissions for routine testing. See the [contact verification record](docs/contact-turnstile.md).
+For an authorized deployment, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is public. The server uses `TURNSTILE_SECRET_KEY` and the exact, comma-separated `TURNSTILE_ALLOWED_HOSTNAMES` to [verify](lib/contact-turnstile.ts) the hostname and `contact` action before delivery.
+
+Before releasing, configure the existing owner inbox privately in Production as `CONTACT_TO_EMAIL`. Use exactly one bare address. Missing, malformed or multiple recipients block the Resend request. Keep this value, `RESEND_API_KEY` and the verified sender `CONTACT_FROM_EMAIL` server-only. The visitor’s address is used for replies. Never commit values or use real submissions for routine testing. See the [contact verification record](docs/contact-turnstile.md).
 
 ### Commands
 
@@ -74,6 +76,10 @@ For an authorized deployment, `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is public. The se
 | `/studio/` | Setup instructions without configuration. With configuration, authorized editors can use the Post form and Preview. |
 
 The existing case URLs are `/work/vector-income-architecture/`, `/work/vector-performance-investigation/`, `/work/portfolio-design/` and `/work/bgm-budget-pacing/`. Each requires its published record. The shared header and footer link to About, Portfolio, Learn, Blog and Contact.
+
+### Search indexing
+
+Production advertises `/sitemap.xml` in `/robots.txt`. The [sitemap](app/sitemap.ts) revalidates every 60 seconds and uses the same [published routes](content/indexing.ts) as the site. Public pages use absolute canonical URLs on `https://www.jjlowery.com/`. Studio and review paths stay out of the sitemap. Crawlers can read their noindex or 404 responses. Local and Preview builds request no indexing, disallow crawling and list no sitemap entries.
 
 ### Editorial review routes
 

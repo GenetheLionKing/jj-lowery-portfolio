@@ -2,21 +2,21 @@ import Head from "next/head";
 export function PostMetadata({
   title,
   description,
-  noindex = false,
+  canonical,
 }: {
   title: string;
   description?: string;
-  noindex?: boolean;
+  canonical: string | null;
 }) {
   return (
     <Head>
       <title>{title} | JJ Lowery</title>
       {description && <meta name="description" content={description} />}
-      <meta
-        name="robots"
-        content={noindex ? "noindex, nofollow" : "index, follow"}
-        key="robots"
-      />
+      {canonical ? (
+        <link rel="canonical" href={canonical} key="canonical" />
+      ) : (
+        <meta name="robots" content="noindex, nofollow" key="robots" />
+      )}
       <meta property="og:title" content={`${title} | JJ Lowery`} />
       {description && <meta property="og:description" content={description} />}
       <meta property="og:type" content="article" />

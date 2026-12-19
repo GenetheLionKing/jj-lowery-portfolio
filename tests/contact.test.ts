@@ -7,7 +7,6 @@ import {
   processContactSubmission,
 } from "../lib/contact-delivery";
 import {
-  contactEmail,
   initialContactState,
   type ContactValues,
 } from "../lib/contact-form";
@@ -18,6 +17,7 @@ const values: ContactValues = {
   message: "Hello JJ,\nI’d like to talk about a project.",
 };
 const environment = {
+  CONTACT_TO_EMAIL: "inbox@example.org",
   RESEND_API_KEY: "test-key-not-a-credential",
   CONTACT_FROM_EMAIL: "contact@example.com",
 };
@@ -127,7 +127,7 @@ test("Resend request fixes recipient, uses approved sender/reply-to, sends plain
   await deliverContactMessage(values, "test-request", environment, request);
   await deliverContactMessage(values, "test-request", environment, request);
   const body = JSON.parse(String(requests[0].body));
-  assert.deepEqual(body.to, [contactEmail]);
+  assert.deepEqual(body.to, [environment.CONTACT_TO_EMAIL]);
   assert.equal(body.from, "JJ Lowery website <contact@example.com>");
   assert.equal(body.reply_to, values.email);
   assert.equal(body.subject, "New message from jjlowery.com");
@@ -141,20 +141,55 @@ test("Resend request fixes recipient, uses approved sender/reply-to, sends plain
   assert.ok(requests[0].signal);
 });
 
-test("missing key or invalid sender fails before a network request", async () => {
+test("invalid mail configuration fails before any provider request", async () => {
+  let requests = 0;
   for (const env of [
-    {},
-    {
-      RESEND_API_KEY: "test",
-      CONTACT_FROM_EMAIL: "bad\r\nBcc: attacker@example.com",
-    },
+    { ...environment, RESEND_API_KEY: undefined },
+    { ...environment, CONTACT_FROM_EMAIL: "bad\r\nBcc: attacker@example.com" },
+    ...[
+      undefined,
+      "",
+      " ",
+      "broken",
+      "Inbox <inbox@example.org>",
+      "one@example.org,two@example.org",
+      "one@example.org; two@example.org",
+      "one@example.org\r\nBcc: two@example.org",
+    ].map((CONTACT_TO_EMAIL) => ({ ...environment, CONTACT_TO_EMAIL })),
   ]) {
     await assert.rejects(
       deliverContactMessage(values, "test", env, async () => {
-        assert.fail("must not request");
+        requests++;
+        return Response.json({ id: "unexpected" });
       }),
+      /Contact delivery configuration is incomplete/,
     );
   }
+  assert.equal(requests, 0);
+});
+
+test("submitted fields cannot select a recipient or replace missing configuration", async () => {
+  const data = form();
+  data.set("to", "other@example.org");
+  data.set("CONTACT_TO_EMAIL", "other@example.org");
+  const recipients: string[][] = [];
+  const request: typeof fetch = async (_, init) => {
+    recipients.push(JSON.parse(String(init?.body)).to);
+    return Response.json({ id: "mock-acceptance" });
+  };
+  const send = (CONTACT_TO_EMAIL?: string) =>
+    processContactSubmission(initialContactState, data, {
+      allow: () => true,
+      verify: async () => true,
+      deliver: (input, key) =>
+        deliverContactMessage(input, key, { ...environment, CONTACT_TO_EMAIL }, request),
+    });
+  const failed = await send();
+  assert.equal(failed.status, "error");
+  assert.deepEqual(failed.values, values);
+  assert.deepEqual(recipients, []);
+  assert.equal((await send("configured@example.org")).status, "sent");
+  assert.deepEqual(recipients, [["configured@example.org"]]);
 });
 
 test("Vercel Preview cannot send with configured mail credentials; Production keeps delivery behavior", async () => {

@@ -25,7 +25,11 @@ export const metadata: Metadata = {
     title: "JJ Lowery — Systems Analyst",
     description: profile.description,
   },
-  robots: { index: true, follow: true },
+  // Successful production pages are indexable by default. Missing pages
+  // receive Next's noindex without a conflicting inherited index directive.
+  robots: process.env.VERCEL_ENV === "production"
+    ? undefined
+    : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

@@ -1,8 +1,12 @@
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
+import { publicAlternates } from "@/content/indexing";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata: Metadata = {
+  alternates: publicAlternates("/privacy/"),
+  title: "Privacy",
+};
 
 export default function PrivacyPage() {
   return (

@@ -1,21 +1,26 @@
 import { AppPageAnalytics } from "@/components/app-analytics";
 import { ArrowIcon } from "@/components/icons";
 import type { Metadata } from "next";
+import { publicAlternates } from "@/content/indexing";
 import Link from "next/link";
 import { PrintButton } from "@/components/print-button";
 import { getPublicContent } from "@/content/public";
 import { notFound } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Résumé — Systems Analyst & Business Systems Analyst",
-  description:
-    "James (JJ) Lowery’s professional résumé: systems analysis, business rules, workflow design, automation, and application validation.",
-  openGraph: {
-    title: "James (JJ) Lowery — Résumé",
+export async function generateMetadata(): Promise<Metadata> {
+  const { resume } = await getPublicContent();
+  return {
+    alternates: resume ? publicAlternates("/resume/") : undefined,
+    title: "Résumé — Systems Analyst & Business Systems Analyst",
     description:
-      "Systems Analyst | Business Systems Analyst · Tucson, AZ | Remote",
-  },
-};
+      "James (JJ) Lowery’s professional résumé: systems analysis, business rules, workflow design, automation, and application validation.",
+    openGraph: {
+      title: "James (JJ) Lowery — Résumé",
+      description:
+        "Systems Analyst | Business Systems Analyst · Tucson, AZ | Remote",
+    },
+  };
+}
 
 export default async function ResumePage() {
   const { resume, cases } = await getPublicContent();
