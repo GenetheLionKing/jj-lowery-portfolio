@@ -83,7 +83,9 @@ In development and Vercel Preview, the ordinary About and story pages also show 
 
 ### Content sources
 
-Original professional facts live in `data/profile.ts`; supporting evidence lives in `data/case-studies.ts`. A single Post editor supports ordinary writing and optional structured case layouts. Placement tags (`about-gallery`, `learn`, `portfolio`, `home`, `blog`) control listings without duplicating a post or changing its URL. Topic tags are editorial metadata. The About gallery requires a main image and links to each Post’s destination. See [placement rules](content/catalog.ts).
+Original professional facts live in `data/profile.ts` and supporting evidence lives in `data/case-studies.ts`. A single Post editor supports ordinary writing and optional structured case layouts. The four active [Post placements](content/catalog.ts) are `home`, `portfolio`, `learn` and `blog`. Each controls a listing without duplicating a Post or changing its URL. Topic tags are editorial metadata.
+
+Manage the [About gallery](components/about-gallery.tsx) on the About document. It holds up to six images in the order you choose. Each thumbnail links to the full image. The legacy `about-gallery` tag has no effect, and an [empty gallery stays empty](tests/about-gallery.test.ts) even when Posts have thumbnails.
 
 Structured repository seeds are in `content/seed.ts`; schemas and validation are in `studio/` and `content/model.ts`. The migration preserves every existing case-study field. Proposed original articles, curated resources and expanded About are draft IDs in the generated import. No degree, certification, employer, testimonial, publication date or metric was invented. Guitar interest is supported by JJ's direct report, with no invented duration or ability rating. Historical documentation does not verify formal training. Keep the distinction between requirements and completed outcomes, and between measured helper time and end-to-end latency.
 
