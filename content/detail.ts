@@ -1,4 +1,4 @@
-import { discoveryReview } from "./discovery-review";
+import type { PublicContent } from "./model";
 import { getSanityPublicConfig, isDiscoveryPreview } from "./config";
 import { readPublishedContent, decodePublishedContent } from "./read";
 
@@ -7,7 +7,7 @@ import { readPublishedContent, decodePublishedContent } from "./read";
 export async function loadSiteContent(
   env: Record<string, string | undefined> = process.env,
   transport: typeof fetch = fetch,
-) {
+): Promise<PublicContent> {
   const config = getSanityPublicConfig(env);
   if (config) return readPublishedContent(config, transport);
   if (isDiscoveryPreview(env)) {
@@ -16,7 +16,7 @@ export async function loadSiteContent(
       { projectId: "hi61zp16", dataset: "portfolio" },
       transport,
     );
-    return discoveryReview(published);
+    return { ...published, mode: "discovery" };
   }
   return decodePublishedContent([]);
 }

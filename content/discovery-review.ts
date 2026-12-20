@@ -8,26 +8,6 @@ const work = [
   "vector-income-architecture",
 ];
 
-// Leave the published text, dates and normal article renderer intact. Omit
-// screenshots before the budget Post can reach HTML or Pages Router props.
-export function discoveryReview(published: PublicContent): PublicContent {
-  return {
-    ...published,
-    mode: "discovery",
-    cases: published.cases.map((study) =>
-      study.slug === budget
-        ? {
-            ...study,
-            mainImage: undefined,
-            image: undefined,
-            thumbnail: undefined,
-            body: study.body?.filter((block) => block._type !== "image"),
-          }
-        : study,
-    ),
-  };
-}
-
 const listings = {
   home: homeItems,
   portfolio: portfolioItems,
@@ -57,14 +37,6 @@ export function listingItems(
     const card = caseItem(study);
     card.title = study.title;
     card.summary = study.summary;
-    if (slug === budget) {
-      card.mainImage = {
-        src: "/images/work/budget-pace.webp",
-        width: 960,
-        height: 720,
-        alt: "Example with $6,000 left for 10 days. Current spending is $500 a day against a $600 daily target.",
-      };
-    }
     return [card];
   });
   const remaining = listings[page](

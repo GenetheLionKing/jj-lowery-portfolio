@@ -120,7 +120,7 @@ test("the discovery read is published-only and never fills missing or failed rea
   );
 });
 
-test("the Preview keeps the complete Studio story, logo, dates and work prose", async () => {
+test("the Preview keeps the complete Studio story, logo, dates and work media", async () => {
   const records = decodePublishedContent(publishedRecords);
   const fixture = records.articles[0];
   const logo = {
@@ -129,7 +129,22 @@ test("the Preview keeps the complete Studio story, logo, dates and work prose", 
     width: 640,
     height: 480,
   };
-  const cover = { ...logo, src: "/images/cover.webp" };
+  const cover = {
+    src: "https://cdn.sanity.io/images/validation/portfolio/cover-1200x800.jpg",
+    alt: "Budget cover",
+    width: 1200,
+    height: 800,
+    crop: { top: 0, bottom: 0.1, left: 0.1, right: 0 },
+    hotspot: { x: 0.6, y: 0.4, width: 0.3, height: 0.2 },
+  };
+  const inline = [1, 2].map((index) => ({
+    _type: "image",
+    _key: `inline-${index}`,
+    src: `https://cdn.sanity.io/images/validation/portfolio/inline${index}-640x480.png`,
+    alt: `Budget figure ${index}`,
+    width: 640,
+    height: 480,
+  }));
   const prose = fixture.body;
   const story = {
     ...fixture,
@@ -149,7 +164,7 @@ test("the Preview keeps the complete Studio story, logo, dates and work prose", 
           ...doc,
           mainImage: cover,
           tags: ["home", "portfolio"],
-          body: [...prose, { ...cover, _type: "image", _key: "inline" }],
+          body: [inline[0], ...prose, inline[1]],
         };
       if (doc._id === "case-portfolio-design")
         return { ...doc, tags: ["home", "portfolio"] };
@@ -194,15 +209,18 @@ test("the Preview keeps the complete Studio story, logo, dates and work prose", 
     const detail = content.cases.find((item) => item.slug === card.slug)!;
     assert.equal(card.title, source.title);
     assert.equal(card.summary, source.summary);
+    assert.equal(card.image, source.thumbnail);
+    assert.deepEqual(card.mainImage, source.mainImage);
+    assert.deepEqual(detail, source);
     if (card.slug === budget) {
       assert.deepEqual(home[0], card);
-      assert.equal(card.mainImage?.src, "/images/work/budget-pace.webp");
-      assert.equal(caseArticle(detail).image, undefined);
-      assert.deepEqual(caseArticle(detail).body, prose);
-      assert.ok(!JSON.stringify(detail).includes(cover.src));
-    } else {
-      assert.equal(card.image, source.thumbnail);
-      assert.deepEqual(detail, source);
+      assert.deepEqual(card.mainImage, cover);
+      assert.deepEqual(caseArticle(detail).image, cover);
+      assert.deepEqual(caseArticle(detail).body, [
+        inline[0],
+        ...prose,
+        inline[1],
+      ]);
     }
   }
   for (const VERCEL_ENV of ["preview", "production"]) {

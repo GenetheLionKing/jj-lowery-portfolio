@@ -14,7 +14,7 @@ Explicit configuration takes precedence. Both paths use the same [token-free pub
 
 The labeled [preview grids](../content/discovery-review.ts) put the budget case first on Home and the three work Posts first in Portfolio. Each appears once per grid. Other selected Posts keep their relative order. Work cards use the existing **Title** and **Subtitle / short description**. Learn shows only Learn selections outside these three cases. An empty Learn page is expected when nothing qualifies.
 
-Home keeps the spreadsheet article’s published logo and direct article link. Blog, recent links, dates, résumé and article text come from the published records. The only media exception is the budget case. Its preview card uses a [fictional chart](../public/images/work/budget-pace.webp). The preview omits the cover and inline images from that article. Published media remains unchanged.
+Home keeps the spreadsheet article’s published logo and direct article link. Blog, recent links, dates, résumé and article text come from the published records. The budget case uses its published **Main image** on Home and Portfolio with the standard Studio crop and hotspot. The article keeps the full cover and both inline images in their original positions.
 
 ## Studio handoff for a later decision
 
@@ -29,6 +29,6 @@ If JJ authorizes edits later, open the existing **Posts** by slug. Check for pen
 
 Display order applies across every selected page. Check for collisions before changing it. For the three work Posts, compare **Archived source (existing Posts) → Card title** and **Card subtitle** with the full **Title** and **Subtitle / short description** used here. Keep the spreadsheet Post’s original image, body and destination. Confirm one click opens `/blog/how-a-google-sheet-became-vector/`.
 
-Review budget media separately with JJ. The normal Main image also appears as a cover, and draft uploads are public. Do not upload client screenshots. For the fictional chart, the alt text should explain that $6,000 over ten days requires $600 daily compared with the current $500. Review [thumbnail framing](post-image-framing.md) and inline images before any publication decision.
+Check the budget card’s [thumbnail framing](post-image-framing.md) on both grids. Open `/work/bgm-budget-pacing/` and verify the cover, both inline images and their published alternative text. No upload or media edit is needed.
 
 The Portfolio and Learn introductions, listing metadata and résumé links belong to the site. Verify **View my résumé** appears only with a published résumé and **Back to portfolio** returns to `/portfolio/`. The placement preview does not transfer to Production.
