@@ -1,11 +1,10 @@
-import { DiscoveryNote } from "@/components/discovery-note";
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
 import { publicAlternates } from "@/content/indexing";
 import { ProfileImage } from "@/components/profile-image";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { getPublicContent } from "@/content/public";
-import { listingItems } from "@/content/discovery-review";
+import { workItems } from "@/content/work-release";
 import { profile } from "@/data/profile";
 
 export const metadata: Metadata = {
@@ -28,10 +27,9 @@ export const metadata: Metadata = {
 
 export default async function Home() {
   const content = await getPublicContent();
-  const items = listingItems(content, "home");
+  const items = workItems(content, "home");
   return (
     <>
-      {content.mode === "discovery" && <DiscoveryNote />}
       <AppPageAnalytics path="/" />
       <section id="about" className="hero" aria-labelledby="hero-title">
         <h1 id="hero-title" className="sr-only">

@@ -1,4 +1,4 @@
-import type { PublicContent } from "./model";
+import { applyWorkHold } from "./work-release";
 import { getSanityPublicConfig, isDiscoveryPreview } from "./config";
 import { readPublishedContent, decodePublishedContent } from "./read";
 
@@ -7,18 +7,16 @@ import { readPublishedContent, decodePublishedContent } from "./read";
 export async function loadSiteContent(
   env: Record<string, string | undefined> = process.env,
   transport: typeof fetch = fetch,
-): Promise<PublicContent> {
-  const config = getSanityPublicConfig(env);
-  if (config) return readPublishedContent(config, transport);
-  if (isDiscoveryPreview(env)) {
-    // Public identifiers from docs/publishing-setup.md, for this PR only.
-    const published = await readPublishedContent(
-      { projectId: "hi61zp16", dataset: "portfolio" },
-      transport,
-    );
-    return { ...published, mode: "discovery" };
-  }
-  return decodePublishedContent([]);
+) {
+  // Only this unconfigured PR Preview uses the public identifiers documented
+  // in docs/publishing-setup.md. Both paths apply the same release rules.
+  const config =
+    getSanityPublicConfig(env) ??
+    (isDiscoveryPreview(env)
+      ? { projectId: "hi61zp16", dataset: "portfolio" }
+      : null);
+  if (!config) return decodePublishedContent([]);
+  return applyWorkHold(await readPublishedContent(config, transport));
 }
 
 export function serializableProps<T>(props: T): T {

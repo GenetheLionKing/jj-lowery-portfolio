@@ -1,11 +1,10 @@
-import { DiscoveryNote } from "@/components/discovery-note";
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
 import { publicAlternates } from "@/content/indexing";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { IndexHero } from "@/components/index-hero";
 import { getPublicContent } from "@/content/public";
-import { listingItems } from "@/content/discovery-review";
+import { learnItems } from "@/content/catalog";
 const introduction =
   "Practical guides, tools and resources to help you learn a skill or work through a problem.";
 
@@ -16,10 +15,9 @@ export const metadata: Metadata = {
 };
 export default async function Page() {
   const content = await getPublicContent();
-  const items = listingItems(content, "learn");
+  const items = learnItems(content.cases, content.articles);
   return (
     <>
-      {content.mode === "discovery" && <DiscoveryNote />}
       <AppPageAnalytics path="/learn/" />
       <IndexHero id="learn-title" title="learn" lead={introduction} />
       <section

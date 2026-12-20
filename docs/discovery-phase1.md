@@ -1,34 +1,23 @@
-# Portfolio placement review
+# Portfolio release and Studio handoff
 
-This PR previews where published Posts appear. **Sanity Studio is the authoring surface for Portfolio, Learn and Blog.** No CMS edit, upload, publication or release is part of this review.
+Sanity Studio owns the Posts, media and placement choices for Portfolio, Learn and Blog. The [site release rules](../content/work-release.ts) only affect how the website displays already published content. They make no CMS changes.
 
-## What changes in Preview
+## Budget feature
 
-The [shared loader](../content/detail.ts) uses the [documented public project and dataset](publishing-setup.md) only when all three conditions hold.
+While the published `bgm-budget-pacing` Post has no active page selection, Home and Portfolio show it once, first. The card uses its **Title**, **Subtitle / short description** and **Main image**. Topic tags do not count as page selections. Other cards keep their existing order. Blog and Learn use only their own selections. An absent or unpublished budget Post gets no card or detail page.
 
-- `VERCEL_ENV` is `preview`.
-- `VERCEL_GIT_COMMIT_REF` is `feat/portfolio-discovery-phase1`.
-- Both `NEXT_PUBLIC_SANITY_PROJECT_ID` and `NEXT_PUBLIC_SANITY_DATASET` are absent. Empty strings do not opt in.
+To take over placement in Studio when authorized, open the existing Post and check for pending edits. Under **Tags & placement**, select each intended page. Any Home, Portfolio, Learn or Blog selection disables the automatic feature on both grids. With explicit placements the usual **Display order**, **Card title** and **Card subtitle** apply. Lower order numbers appear first across all selected pages. Review the card fields under **Archived source (existing Posts)** before switching. Preserve the slug, article, dates and images.
 
-Explicit configuration takes precedence. Both paths use the same [token-free published read](../content/read.ts). Invalid configuration, failed reads, empty results and missing Posts never trigger substitute content. The branch preview skips the About restoration proposal and returns 404 for unrelated design-review examples so only published content appears.
+Clearing all four selections while the Post is published reactivates the feature. To leave the article available without any grid placement, retire the budget rule in `workItems` through a reviewed code change before clearing the selections.
 
-The labeled [preview grids](../content/discovery-review.ts) put the budget case first on Home and the three work Posts first in Portfolio. Each appears once per grid. Other selected Posts keep their relative order. Work cards use the existing **Title** and **Subtitle / short description**. Learn shows only Learn selections outside these three cases. An empty Learn page is expected when nothing qualifies.
+## Performance hold
 
-Home keeps the spreadsheet article’s published logo and direct article link. Blog, recent links, dates, résumé and article text come from the published records. The budget case uses its published **Main image** on Home and Portfolio with the standard Studio crop and hotspot. The article keeps the full cover and both inline images in their original positions.
+The [shared loader](../content/detail.ts) filters `vector-performance-investigation` before either router builds pages or links. Its detail and page-data URLs return 404. It is absent from the résumé, About builds, grids, recent links, generated paths and sitemap. The published Sanity record remains intact and may still be readable through the public dataset. The site hold does not remove earlier deployments or cached copies.
 
-## Studio handoff for a later decision
+To lift only this hold after approval, remove that slug from `heldWork` in [work-release.ts](../content/work-release.ts). Update the [release tests](../tests/discovery-review.test.ts) and [HTTP checks](../scripts/verify-routes.mjs) to expect the restored published route, résumé link and sitemap entry. Run `pnpm check` and review the PR Preview before release. The budget feature is independent.
 
-If JJ authorizes edits later, open the existing **Posts** by slug. Check for pending drafts first. Preserve the URL type, slug, article text, dates, topic tags and all unrelated placements. Compare **Tags & placement** and **Display & search options → Display order** with this proposal.
+## Preview and verification
 
-| Existing Post | Home | Portfolio | Learn | Blog | Proposed order |
-| --- | --- | --- | --- | --- | --- |
-| `bgm-budget-pacing` | Yes | Yes | No | Keep | 10 |
-| `vector-performance-investigation` | Keep | Yes | No | Keep | 20 |
-| `vector-income-architecture` | Keep | Yes | No | Keep | 30 |
-| `how-a-google-sheet-became-vector` | Keep selected | Keep | Keep | Keep selected | Unchanged |
+The [published read](../content/read.ts) uses no token. The exact `feat/portfolio-discovery-phase1` branch with `VERCEL_ENV=preview` and both public Sanity identifiers absent uses the [documented public dataset](publishing-setup.md). Explicit configuration takes precedence. Production requires its configured identifiers. Missing Posts, failed reads and empty results never trigger substitute content.
 
-Display order applies across every selected page. Check for collisions before changing it. For the three work Posts, compare **Archived source (existing Posts) → Card title** and **Card subtitle** with the full **Title** and **Subtitle / short description** used here. Keep the spreadsheet Post’s original image, body and destination. Confirm one click opens `/blog/how-a-google-sheet-became-vector/`.
-
-Check the budget card’s [thumbnail framing](post-image-framing.md) on both grids. Open `/work/bgm-budget-pacing/` and verify the cover, both inline images and their published alternative text. No upload or media edit is needed.
-
-The Portfolio and Learn introductions, listing metadata and résumé links belong to the site. Verify **View my résumé** appears only with a published résumé and **Back to portfolio** returns to `/portfolio/`. The placement preview does not transfer to Production.
+Check Home and Portfolio for the budget card, its [thumbnail framing](post-image-framing.md), full cover and both inline images at `/work/bgm-budget-pacing/`. Home should still open the complete spreadsheet story directly with its published logo. Follow **View my résumé** to the published résumé, verify the income case link and return via **Back to portfolio**. The income case gets no automatic feature. Verify the held URL returns 404 and that the Production sitemap omits it. Preview keeps its empty sitemap and noindex rules.

@@ -457,7 +457,7 @@ export type Resume = z.infer<typeof resumeSchema>;
 export type RichText = z.infer<typeof richTextSchema>;
 export type AboutBody = z.infer<typeof aboutBodySchema>;
 export type PublicContent = {
-  mode: "seed" | "sanity" | "discovery";
+  mode: "seed" | "sanity";
   about: About | null;
   resume: Resume | null;
   cases: PublishingCase[];

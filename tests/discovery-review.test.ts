@@ -8,7 +8,8 @@ import {
 } from "../content/catalog";
 import { isAboutEditorialReview } from "../content/about-proposal";
 import { loadSiteContent } from "../content/detail";
-import { listingItems } from "../content/discovery-review";
+import { workItems } from "../content/work-release";
+import { sitemapPaths } from "../content/indexing";
 import { caseArticle, postArticle, recentArticles } from "../content/article";
 import { publishedRecords } from "./fixtures/published";
 import { decodePublishedContent } from "../content/read";
@@ -102,13 +103,13 @@ test("the discovery read is published-only and never fills missing or failed rea
       result: [{ _id: "drafts.case-" + budget, _type: "post" }],
     });
   });
-  assert.equal(content.mode, "discovery");
+  assert.equal(content.mode, "sanity");
   assert.deepEqual(content.cases, []);
   assert.deepEqual(content.articles, []);
   assert.equal(content.resume, null);
   assert.equal(content.about, null);
-  for (const page of ["home", "portfolio", "learn"] as const) {
-    assert.deepEqual(listingItems(content, page), []);
+  for (const page of ["home", "portfolio"] as const) {
+    assert.deepEqual(workItems(content, page), []);
   }
   await assert.rejects(
     loadSiteContent(preview, async () => new Response(null, { status: 503 })),
@@ -120,7 +121,7 @@ test("the discovery read is published-only and never fills missing or failed rea
   );
 });
 
-test("the Preview keeps the complete Studio story, logo, dates and work media", async () => {
+test("branch and configured sites feature only the published budget case and preserve Studio media", async () => {
   const records = decodePublishedContent(publishedRecords);
   const fixture = records.articles[0];
   const logo = {
@@ -163,13 +164,15 @@ test("the Preview keeps the complete Studio story, logo, dates and work media", 
         return {
           ...doc,
           mainImage: cover,
-          tags: ["home", "portfolio"],
+          tags: [],
           body: [inline[0], ...prose, inline[1]],
         };
       if (doc._id === "case-portfolio-design")
         return { ...doc, tags: ["home", "portfolio"] };
-      if (doc._id === "case-" + performance || doc._id === "case-" + income)
-        return { ...doc, tags: ["portfolio", "learn"] };
+      if (doc._id === "case-" + performance)
+        return { ...doc, tags: ["home", "portfolio", "learn", "blog"] };
+      if (doc._id === "case-" + income) return { ...doc, tags: [] };
+      if (doc._id === "about") return { ...doc, builds: [performance, income] };
       return doc;
     }),
     story,
@@ -177,16 +180,14 @@ test("the Preview keeps the complete Studio story, logo, dates and work media", 
   const transport: typeof fetch = async () => Response.json({ result });
   const normal = decodePublishedContent(result);
   const content = await loadSiteContent(preview, transport);
-  const home = listingItems(content, "home");
-  const portfolio = listingItems(content, "portfolio");
+  const home = workItems(content, "home");
+  const portfolio = workItems(content, "portfolio");
   assert.deepEqual(slugs(home), [budget, "portfolio-design", origin]);
-  assert.deepEqual(slugs(portfolio), [
-    budget,
-    performance,
-    income,
-    "portfolio-design",
+  assert.deepEqual(slugs(portfolio), [budget, "portfolio-design"]);
+  assert.deepEqual(slugs(learnItems(content.cases, content.articles)), [
+    fixture.slug,
   ]);
-  assert.deepEqual(slugs(listingItems(content, "learn")), [fixture.slug]);
+  assert.deepEqual(slugs(blogItems(content.articles, content.cases)), [origin]);
   assert.deepEqual(home.at(-1)?.mainImage, logo);
   assert.equal(home.at(-1)?.href, "/blog/" + origin + "/");
   assert.deepEqual(content.articles, normal.articles);
@@ -194,52 +195,76 @@ test("the Preview keeps the complete Studio story, logo, dates and work media", 
   assert.deepEqual(postArticle(article).body, story.body);
   assert.deepEqual(postArticle(article).image, logo);
   assert.equal(article.ctaUrl, undefined);
-  assert.deepEqual(content.about, normal.about);
-  assert.deepEqual(content.resume, normal.resume);
+  const source = normal.cases.find((item) => item.slug === budget)!;
+  const detail = content.cases.find((item) => item.slug === budget)!;
+  assert.deepEqual(detail, source);
+  assert.equal(portfolio[0].title, source.title);
+  assert.equal(portfolio[0].summary, source.summary);
+  assert.equal(portfolio[0].href, "/work/" + budget + "/");
+  assert.deepEqual(home[0], portfolio[0]);
+  assert.deepEqual(home[0].mainImage, cover);
+  assert.deepEqual(caseArticle(detail).image, cover);
+  assert.deepEqual(caseArticle(detail).body, [inline[0], ...prose, inline[1]]);
+
+  assert.ok(normal.cases.some((item) => item.slug === performance));
+  assert.ok(normal.resume?.selectedProjects.includes(performance));
+  assert.deepEqual(content.resume?.selectedProjects, [income]);
+  assert.deepEqual(content.about?.builds, [income]);
   assert.deepEqual(
-    blogItems(content.articles, content.cases),
-    blogItems(normal.articles, normal.cases),
+    content.cases,
+    normal.cases.filter((item) => item.slug !== performance),
   );
-  assert.deepEqual(
-    recentArticles(content.cases, content.articles, "/"),
-    recentArticles(normal.cases, normal.articles, "/"),
-  );
-  for (const card of portfolio.slice(0, 3)) {
-    const source = normal.cases.find((item) => item.slug === card.slug)!;
-    const detail = content.cases.find((item) => item.slug === card.slug)!;
-    assert.equal(card.title, source.title);
-    assert.equal(card.summary, source.summary);
-    assert.equal(card.image, source.thumbnail);
-    assert.deepEqual(card.mainImage, source.mainImage);
-    assert.deepEqual(detail, source);
-    if (card.slug === budget) {
-      assert.deepEqual(home[0], card);
-      assert.deepEqual(card.mainImage, cover);
-      assert.deepEqual(caseArticle(detail).image, cover);
-      assert.deepEqual(caseArticle(detail).body, [
-        inline[0],
-        ...prose,
-        inline[1],
-      ]);
-    }
-  }
+  const paths = sitemapPaths(content);
+  assert.ok(paths.includes("/work/" + budget + "/"));
+  assert.ok(paths.includes("/work/" + income + "/"));
+  assert.ok(!paths.includes("/work/" + performance + "/"));
+  const recent = recentArticles(content.cases, content.articles, "/");
+  assert.ok(recent.some((item) => item.href === "/blog/" + origin + "/"));
+  assert.ok(!recent.some((item) => item.href === "/work/" + performance + "/"));
+
   for (const VERCEL_ENV of ["preview", "production"]) {
     const actual = await loadSiteContent(
-      { ...configured, VERCEL_ENV },
+      { ...configured, VERCEL_ENV, VERCEL_GIT_COMMIT_REF: "main" },
       transport,
     );
-    assert.deepEqual(actual, normal);
-    assert.deepEqual(
-      listingItems(actual, "home"),
-      homeItems(normal.cases, normal.articles),
+    assert.deepEqual(actual, content);
+    assert.deepEqual(workItems(actual, "home"), home);
+    assert.deepEqual(workItems(actual, "portfolio"), portfolio);
+  }
+});
+
+test("budget placement yields to Studio and cannot revive an unpublished Post", async () => {
+  const load = (tags: string[] | null) =>
+    loadSiteContent(configured, async () =>
+      Response.json({
+        result: publishedRecords.map((doc) =>
+          doc._id !== "case-" + budget
+            ? doc
+            : tags
+              ? { ...doc, tags, order: 99 }
+              : { ...doc, _id: "drafts.case-" + budget },
+        ),
+      }),
     );
+  for (const tags of [["home"], ["portfolio"], ["learn", "blog"], null]) {
+    const content = await load(tags);
+    const { cases, articles } = content;
+    assert.deepEqual(workItems(content, "home"), homeItems(cases, articles));
     assert.deepEqual(
-      listingItems(actual, "portfolio"),
-      portfolioItems(normal.cases, normal.articles),
+      workItems(content, "portfolio"),
+      portfolioItems(cases, articles),
     );
-    assert.deepEqual(
-      listingItems(actual, "learn"),
-      learnItems(normal.cases, normal.articles),
+    assert.equal(
+      slugs(learnItems(cases, articles)).includes(budget),
+      tags?.includes("learn") ?? false,
+    );
+    assert.equal(
+      slugs(blogItems(articles, cases)).includes(budget),
+      tags?.includes("blog") ?? false,
+    );
+    assert.equal(
+      sitemapPaths(content).includes("/work/" + budget + "/"),
+      tags !== null,
     );
   }
 });

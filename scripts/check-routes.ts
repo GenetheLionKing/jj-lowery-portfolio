@@ -49,7 +49,7 @@ for (const target of ["preview", "production"]) {
       TMPDIR: process.env.TMPDIR,
       NEXT_TELEMETRY_DISABLED: "1",
       SANITY_CLI_TELEMETRY_DISABLED: "1",
-      // Both configured builds must ignore the branch-only placement preview.
+      // Configured builds must use the fixture even on the review branch.
       VERCEL_GIT_COMMIT_REF: "feat/portfolio-discovery-phase1",
       NEXT_PUBLIC_SANITY_PROJECT_ID: "cachefixture",
       NEXT_PUBLIC_SANITY_DATASET: "portfolio",
@@ -57,6 +57,10 @@ for (const target of ["preview", "production"]) {
       NODE_OPTIONS: `--import=${preload.href}`,
     };
     const result = publishedRecords.map((record) => {
+      // Income is published and linked from the résumé without a grid placement.
+      if (record._id === "case-vector-income-architecture") {
+        return { ...record, tags: [] };
+      }
       if (target === "production" && record._id === "fixture-article") {
         return { ...record, slug: { current: "published-article" } };
       }

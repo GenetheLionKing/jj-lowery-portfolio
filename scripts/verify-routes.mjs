@@ -53,6 +53,9 @@ server.stderr.on("data", (data) => {
 const base = `http://127.0.0.1:${port}`;
 const production = process.env.VERCEL_ENV === "production";
 const origin = "https://www.jjlowery.com";
+const budgetPath = "/work/bgm-budget-pacing/";
+const incomePath = "/work/vector-income-architecture/";
+const heldPath = "/work/vector-performance-investigation/";
 const articlePath = production
   ? "/blog/published-article/"
   : "/blog/fixture-article/";
@@ -86,8 +89,10 @@ function verifyIndexing(html, canonical, route) {
 async function publicPage(route) {
   const response = await fetch(base + route);
   assert.equal(response.status, 200, route);
-  const html = visibleHtml(await response.text());
+  const source = await response.text();
+  const html = visibleHtml(source);
   if (process.env.PUBLISHED_FIXTURE) {
+    assert.ok(!source.includes(heldPath), "Held work link on " + route);
     verifyHeaders(response);
     const path = route.endsWith("/") ? route : route + "/";
     verifyIndexing(html, production ? origin + path : null, route);
@@ -138,19 +143,47 @@ async function verifyNavigationWithoutJavaScript() {
     assert.ok(link, `Missing anchor to ${destination}`);
     return publicPage(link[1]);
   }
-  const learn = await follow(await publicPage("/"), "/learn/");
+  const home = await publicPage("/");
+  const learn = await follow(home, "/learn/");
   const article = await follow(learn, articlePath);
   assert.match(article, /<h1[^>]*>Local fixture article<\/h1>/);
   assert.match(article, /This article exists only during route checks\./);
   const portfolio = await follow(article, "/portfolio/");
   assert.match(portfolio, /<h1\b/);
-  assert.doesNotMatch(portfolio, /Proposed placements for published posts/);
+  for (const grid of [home, portfolio]) {
+    const cards = [...grid.matchAll(/<a class="work-card" href="([^"]+)"/g)];
+    assert.deepEqual(cards.map((match) => match[1]), [
+      budgetPath, "/work/portfolio-design/",
+    ]);
+    assert.doesNotMatch(grid, /Proposed placements for published posts/);
+  }
+  assert.doesNotMatch(learn, /href="\/work\/bgm-budget-pacing\/"/);
+  await follow(home, budgetPath);
   assert.match(portfolio, /<a\b[^>]*href="\/resume\/"[^>]*>View my résumé/);
   const resume = await follow(portfolio, "/resume/");
+  await follow(resume, incomePath);
   assert.match(
     resume.replace(/<svg\b[^>]*>[\s\S]*?<\/svg>/g, ""),
     /<a\b[^>]*href="\/portfolio\/"[^>]*>\s*Back to portfolio<\/a>/,
   );
+}
+
+async function verifyWorkData() {
+  const build = (await readFile(".next/BUILD_ID", "utf8")).trim();
+  const paths = caseRoutes.map((route) => route.replace(/\/?$/, "/"));
+  assert.ok(!paths.includes(heldPath));
+  for (const path of [budgetPath, incomePath, heldPath]) {
+    const data = await fetch(base + "/_next/data/" + build + path.slice(0, -1) + ".json");
+    if (path === heldPath) {
+      assert.equal(data.status, 404, path);
+      continue;
+    }
+    assert.ok(paths.includes(path), "Expected static work route " + path);
+    assert.equal(data.status, 200, path);
+    const { pageProps } = await data.json();
+    assert.equal("/work/" + pageProps.study.slug + "/", path);
+    assert.ok(pageProps.recent.every((item) => item.href !== heldPath));
+  }
 }
 
 async function verifySearchRoutes() {
@@ -180,6 +213,9 @@ async function verifySearchRoutes() {
       ...caseRoutes.map((route) => route.replace(/\/?$/, "/")),
     ];
     assert.deepEqual(urls.sort(), paths.map((path) => origin + path).sort());
+    assert.ok(urls.includes(origin + budgetPath));
+    assert.ok(urls.includes(origin + incomePath));
+    assert.ok(!urls.includes(origin + heldPath));
     // These App Router notFound() responses have no initial error-page body.
     // Check status and indexing separately from the readable 404 suite.
     for (const route of ["/about/story/", ...reviews]) {
@@ -226,6 +262,8 @@ try {
   if (process.env.PUBLISHED_FIXTURE) {
     await verifyStudioIsolation();
     await verifyNavigationWithoutJavaScript();
+    await verifyWorkData();
+    console.log("Budget placement, résumé and held work page data PASS");
     await verifySearchRoutes();
     console.log("Studio isolation and no-script article navigation PASS");
   }
@@ -235,6 +273,7 @@ try {
       : []),
     "/blog/does-not-exist/",
     "/work/does-not-exist/",
+    heldPath,
     "/blog/drafts.secret/",
     "/work/versions.secret/",
     "/missing/",
