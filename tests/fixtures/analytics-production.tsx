@@ -11,16 +11,22 @@ import {
   AppPageAnalytics,
 } from "../../components/app-analytics";
 import { analyticsOrigin, gaMeasurementId } from "../../content/analytics";
+import { choiceKey } from "../../content/cookie-choice";
 
 assert.equal(process.env.NODE_ENV, "production");
 process.env.NEXT_PUBLIC_ANALYTICS_PRODUCTION = "true";
 const commands: unknown[] = [];
 const scripts: Record<string, unknown>[] = [];
 const location = { hostname: "www.jjlowery.com", pathname: "/", search: "" };
+const storage = new Map([[choiceKey, "analytics"]]);
 const fakeWindow = {
   location,
   dataLayer: commands,
-  localStorage: { getItem: () => "analytics" },
+  localStorage: {
+    getItem: (key: string) => storage.get(key) ?? null,
+    setItem: (key: string, value: string) => storage.set(key, value),
+    removeItem: (key: string) => storage.delete(key),
+  },
 };
 globalThis.window = fakeWindow as unknown as Window & typeof globalThis;
 globalThis.document = {

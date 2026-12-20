@@ -549,6 +549,15 @@ test("privacy and the footer link work without JavaScript, and the header stays 
   assert.match(html, /Essential only/);
   assert.match(html, /Allow analytics/);
   assert.match(html, /Cookie settings/);
+  assert.match(
+    html,
+    /analytics stays off while storage is blocked or read-only/,
+  );
+  assert.match(
+    html,
+    /older choice may take effect again when storage becomes writable/,
+  );
+  assert.match(html, /clear this site’s data in your browser/);
   assert.match(html, /marketing cookies/);
   assert.match(html, /first-party cookies/);
   assert.match(html, /not anonymous browsing/);
@@ -588,6 +597,7 @@ test("actual App and Pages router adapters share one browser tag, survive Strict
     localStorage: {
       getItem: (key: string) => storage.get(key) ?? null,
       setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
     },
   };
   globalThis.window = fakeWindow as unknown as Window & typeof globalThis;

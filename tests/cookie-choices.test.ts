@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { execFileSync } from "node:child_process";
 import { choiceKey, readChoice } from "../content/cookie-choice";
 import { gaMeasurementId, pagesAnalyticsPage } from "../content/analytics";
 import {
@@ -154,6 +155,17 @@ test("cookie choices gate the first view, sync tabs, and stop a loaded tag witho
   assert.equal(readChoice(), null);
   trackPublicPage(home);
   assert.equal(views().length, 0);
+  // Cross-router navigation starts a new document with fresh module state.
+  // Give that process the exact values left behind by the failed withdrawal.
+  assert.equal(storage.get(choiceKey), "analytics");
+  execFileSync(
+    process.execPath,
+    ["--import", "tsx", "tests/fixtures/analytics-read-only.ts"],
+    {
+      input: JSON.stringify([...storage]),
+      timeout: 15_000,
+    },
+  );
   blocked = true;
   assert.equal(chooseCookies("analytics"), false);
   assert.equal(disabled(), true);

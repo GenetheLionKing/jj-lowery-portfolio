@@ -51,11 +51,11 @@ function clearAnalyticsCookies() {
   }
 }
 
-function syncAnalytics() {
+function syncAnalytics(choice = readChoice()) {
   const production = process.env.NEXT_PUBLIC_ANALYTICS_PRODUCTION === "true";
   const hostname = window.location.hostname;
   if (!analyticsAllowed(production, hostname)) return;
-  if (readChoice() !== "analytics") {
+  if (choice !== "analytics") {
     // Removing a script element cannot stop a tag that already ran. Disable
     // it first, including while in flight, then discard our queued commands.
     disable(true);
@@ -128,8 +128,9 @@ export function watchCookieChoice(
   onChange: (choice: CookieChoice | null) => void,
 ) {
   function refresh() {
-    syncAnalytics();
-    onChange(readChoice());
+    const choice = readChoice();
+    syncAnalytics(choice);
+    onChange(choice);
   }
   function changed(event: StorageEvent) {
     if (event.key === choiceKey || event.key === null) refresh();

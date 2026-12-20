@@ -115,7 +115,10 @@ export function CookieChoices() {
               </p>
               {failed && (
                 <p role="status">
-                  Analytics is off. Your browser couldn’t save this choice.{" "}
+                  Your browser couldn’t save this choice. Analytics stays off
+                  while storage is blocked or read-only. An old choice may
+                  return when storage works again. Clear this site’s data in
+                  your browser to reset it.{" "}
                   <button type="button" onClick={() => close()}>
                     Close
                   </button>

@@ -31,8 +31,14 @@ export default function PrivacyPage() {
           <p>
             This site uses your browser’s local storage to remember your theme
             and cookie choice. You can change your choice in{" "}
-            <strong>Cookie settings</strong> in the footer. If your browser
-            blocks storage, analytics stays off.
+            <strong>Cookie settings</strong> in the footer.
+          </p>
+          <p>
+            If your browser can’t save a choice, analytics stays off while
+            storage is blocked or read-only. An older choice may take effect
+            again when storage becomes writable. To reset it, clear this site’s
+            data in your browser, reload the page and choose again. This also
+            resets your saved theme.
           </p>
           <p>
             Switching to Essential only stops further tracking and asks your
