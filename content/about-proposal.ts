@@ -1,3 +1,4 @@
+import { isDiscoveryPreview } from "./config";
 import { seedAbout } from "./seed";
 import type { About } from "./model";
 /** Fill missing expansion fields for editorial review; retain existing copy and cleared facts. */
@@ -16,6 +17,7 @@ export function aboutProposal(current: About): About {
 
 /** Production always reads published CMS. Local review uses explicit Preview mode. */
 export function isAboutEditorialReview(env: NodeJS.ProcessEnv = process.env) {
+  if (isDiscoveryPreview(env)) return false;
   return (
     env.VERCEL_ENV === "preview" ||
     (env.VERCEL_ENV !== "production" && env.NODE_ENV === "development")

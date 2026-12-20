@@ -4,7 +4,7 @@ import { publicAlternates } from "@/content/indexing";
 import { ProfileImage } from "@/components/profile-image";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { getPublicContent } from "@/content/public";
-import { homeItems } from "@/content/catalog";
+import { workItems } from "@/content/work-release";
 import { profile } from "@/data/profile";
 
 export const metadata: Metadata = {
@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const { cases, articles } = await getPublicContent();
-  const items = homeItems(cases, articles);
+  const content = await getPublicContent();
+  const items = workItems(content, "home");
   return (
     <>
       <AppPageAnalytics path="/" />

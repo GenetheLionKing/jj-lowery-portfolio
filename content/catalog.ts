@@ -17,25 +17,28 @@ export type CatalogItem = {
   publishedAt?: string;
   updatedAt?: string;
 };
+export function caseItem(item: PublishingCase): CatalogItem {
+  return {
+    kind: "caseStudy",
+    slug: item.slug,
+    title: item.cardTitle,
+    summary: item.cardSubtitle,
+    href: contentHref("caseStudy", item.slug),
+    image: item.thumbnail,
+    mainImage: item.mainImage,
+    tags: item.tags,
+    label: "Article",
+    publishedAt: item.publishedAt,
+    updatedAt: item.updatedAt,
+    order: item.order,
+  };
+}
 function postItems(
   cases: PublishingCase[],
   articles: Article[],
 ): CatalogItem[] {
   return [
-    ...cases.map((item) => ({
-      kind: "caseStudy" as const,
-      slug: item.slug,
-      title: item.cardTitle,
-      summary: item.cardSubtitle,
-      href: contentHref("caseStudy", item.slug),
-      image: item.thumbnail,
-      mainImage: item.mainImage,
-      tags: item.tags,
-      label: "Article",
-      publishedAt: item.publishedAt,
-      updatedAt: item.updatedAt,
-      order: item.order,
-    })),
+    ...cases.map(caseItem),
     ...articles.map((item) => ({
       kind: "article" as const,
       slug: item.slug,

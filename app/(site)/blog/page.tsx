@@ -8,7 +8,7 @@ import { BlogFeature } from "@/components/blog-feature";
 export const metadata: Metadata = {
   alternates: publicAlternates("/blog/"),
   title: "Blog",
-  description: "Small observations about how systems should work.",
+  description: "My opinions and personal stories.",
 };
 export default async function Page() {
   const content = await getPublicContent();

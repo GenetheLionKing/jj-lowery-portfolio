@@ -2,7 +2,7 @@ import type { GetStaticPaths, GetStaticProps } from "next";
 import { ReadingArticlePage } from "@/components/reading-article";
 import { canonicalUrl } from "@/content/indexing";
 import { PostMetadata } from "@/components/post-metadata";
-import { loadDetailContent, serializableProps } from "@/content/detail";
+import { loadSiteContent, serializableProps } from "@/content/detail";
 import {
   postArticle,
   recentArticles,
@@ -15,7 +15,7 @@ type Props = {
   recent: RecentArticle[];
 };
 export const getStaticPaths: GetStaticPaths = async () => {
-  const { articles } = await loadDetailContent();
+  const { articles } = await loadSiteContent();
   return {
     paths: articles
       .filter((item) => item.destination === "article")
@@ -24,7 +24,7 @@ export const getStaticPaths: GetStaticPaths = async () => {
   };
 };
 export const getStaticProps: GetStaticProps<Props> = async ({ params }) => {
-  const { articles, cases } = await loadDetailContent();
+  const { articles, cases } = await loadSiteContent();
   const article = articles.find(
     (item) => item.slug === params?.slug && item.destination === "article",
   );

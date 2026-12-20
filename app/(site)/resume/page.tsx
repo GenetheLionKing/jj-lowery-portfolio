@@ -30,7 +30,7 @@ export default async function ResumePage() {
     <div className="container resume-page">
       <AppPageAnalytics path="/resume/" />
       <div className="resume-toolbar">
-        <Link href="/" className="text-link">
+        <Link href="/portfolio/" className="text-link">
           <ArrowIcon direction="left" /> Back to portfolio
         </Link>
         <PrintButton />

@@ -24,3 +24,14 @@ export function getSanityPublicConfig(
   }
   return { projectId, dataset };
 }
+
+export function isDiscoveryPreview(
+  env: Record<string, string | undefined> = process.env,
+) {
+  return (
+    env.VERCEL_ENV === "preview" &&
+    env.VERCEL_GIT_COMMIT_REF === "feat/portfolio-discovery-phase1" &&
+    env.NEXT_PUBLIC_SANITY_PROJECT_ID === undefined &&
+    env.NEXT_PUBLIC_SANITY_DATASET === undefined
+  );
+}
