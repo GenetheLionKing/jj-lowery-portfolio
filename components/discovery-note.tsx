@@ -1,7 +1,7 @@
 export function DiscoveryNote() {
   return (
     <p className="container review-note">
-      For review · Proposed copy and placements
+      Preview · Proposed placements for published posts
     </p>
   );
 }

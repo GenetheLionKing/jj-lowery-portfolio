@@ -144,7 +144,7 @@ async function verifyNavigationWithoutJavaScript() {
   assert.match(article, /This article exists only during route checks\./);
   const portfolio = await follow(article, "/portfolio/");
   assert.match(portfolio, /<h1\b/);
-  assert.doesNotMatch(portfolio, /Proposed copy and placements/);
+  assert.doesNotMatch(portfolio, /Proposed placements for published posts/);
   assert.match(portfolio, /<a\b[^>]*href="\/resume\/"[^>]*>View my résumé/);
   const resume = await follow(portfolio, "/resume/");
   assert.match(

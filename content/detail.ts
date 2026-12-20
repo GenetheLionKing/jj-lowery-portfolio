@@ -1,4 +1,5 @@
-import { getSanityPublicConfig } from "./config";
+import { discoveryReview } from "./discovery-review";
+import { getSanityPublicConfig, isDiscoveryPreview } from "./config";
 import { readPublishedContent, decodePublishedContent } from "./read";
 
 // Server components and Pages Router static functions must select the same
@@ -9,14 +10,13 @@ export async function loadSiteContent(
 ) {
   const config = getSanityPublicConfig(env);
   if (config) return readPublishedContent(config, transport);
-  if (
-    env.VERCEL_ENV === "preview" &&
-    env.VERCEL_GIT_COMMIT_REF === "feat/portfolio-discovery-phase1" &&
-    env.NEXT_PUBLIC_SANITY_PROJECT_ID === undefined &&
-    env.NEXT_PUBLIC_SANITY_DATASET === undefined
-  ) {
-    const { discoveryReview } = await import("./discovery-review");
-    return discoveryReview;
+  if (isDiscoveryPreview(env)) {
+    // Public identifiers from docs/publishing-setup.md, for this PR only.
+    const published = await readPublishedContent(
+      { projectId: "hi61zp16", dataset: "portfolio" },
+      transport,
+    );
+    return discoveryReview(published);
   }
   return decodePublishedContent([]);
 }

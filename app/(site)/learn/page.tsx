@@ -5,24 +5,23 @@ import { publicAlternates } from "@/content/indexing";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { IndexHero } from "@/components/index-hero";
 import { getPublicContent } from "@/content/public";
-import { learnItems } from "@/content/catalog";
+import { listingItems } from "@/content/discovery-review";
+const introduction =
+  "Practical guides, tools and resources to help you learn a skill or work through a problem.";
+
 export const metadata: Metadata = {
   alternates: publicAlternates("/learn/"),
   title: "Learn",
-  description: "Notes and examples for understanding systems.",
+  description: introduction,
 };
 export default async function Page() {
   const content = await getPublicContent();
-  const items = learnItems(content.cases, content.articles);
+  const items = listingItems(content, "learn");
   return (
     <>
       {content.mode === "discovery" && <DiscoveryNote />}
       <AppPageAnalytics path="/learn/" />
-      <IndexHero
-        id="learn-title"
-        title="learn"
-        lead="Notes and examples for understanding systems."
-      />
+      <IndexHero id="learn-title" title="learn" lead={introduction} />
       <section
         className="portfolio-page index-content"
         aria-label="Learn posts"

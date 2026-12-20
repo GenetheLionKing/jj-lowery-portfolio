@@ -5,7 +5,7 @@ import { publicAlternates } from "@/content/indexing";
 import { ProfileImage } from "@/components/profile-image";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { getPublicContent } from "@/content/public";
-import { homeItems } from "@/content/catalog";
+import { listingItems } from "@/content/discovery-review";
 import { profile } from "@/data/profile";
 
 export const metadata: Metadata = {
@@ -27,11 +27,11 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const { cases, articles, mode } = await getPublicContent();
-  const items = homeItems(cases, articles);
+  const content = await getPublicContent();
+  const items = listingItems(content, "home");
   return (
     <>
-      {mode === "discovery" && <DiscoveryNote />}
+      {content.mode === "discovery" && <DiscoveryNote />}
       <AppPageAnalytics path="/" />
       <section id="about" className="hero" aria-labelledby="hero-title">
         <h1 id="hero-title" className="sr-only">

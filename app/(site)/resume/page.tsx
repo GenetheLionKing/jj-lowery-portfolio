@@ -1,4 +1,3 @@
-import { DiscoveryNote } from "@/components/discovery-note";
 import { AppPageAnalytics } from "@/components/app-analytics";
 import { ArrowIcon } from "@/components/icons";
 import type { Metadata } from "next";
@@ -24,13 +23,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ResumePage() {
-  const { resume, cases, mode } = await getPublicContent();
+  const { resume, cases } = await getPublicContent();
   if (!resume) notFound();
   const { experience, skillGroups } = resume;
   return (
     <div className="container resume-page">
       <AppPageAnalytics path="/resume/" />
-      {mode === "discovery" && <DiscoveryNote />}
       <div className="resume-toolbar">
         <Link href="/portfolio/" className="text-link">
           <ArrowIcon direction="left" /> Back to portfolio

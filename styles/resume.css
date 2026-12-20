@@ -2,10 +2,6 @@
   padding-block: 25px 90px;
   max-width: 1060px;
 }
-.resume-page .review-note {
-  width: 100%;
-  margin-bottom: 12px;
-}
 .resume-toolbar {
   display: flex;
   justify-content: space-between;
@@ -229,7 +225,6 @@
   }
   .site-header,
   .site-footer,
-  .resume-page .review-note,
   .resume-toolbar,
   .skip-link {
     display: none !important;

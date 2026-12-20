@@ -7,9 +7,9 @@ import { publicAlternates } from "@/content/indexing";
 import { PortfolioGrid } from "@/components/portfolio-grid";
 import { IndexHero } from "@/components/index-hero";
 import { getPublicContent } from "@/content/public";
-import { portfolioItems } from "@/content/catalog";
+import { listingItems } from "@/content/discovery-review";
 const introduction =
-  "I write about the reports I build, the work I automate and how I check that software does what I expect.";
+  "I’ve automated reporting for an advertising agency and helped build a budgeting app. Here’s how I figured out what needed to change and checked that it worked.";
 
 export const metadata: Metadata = {
   alternates: publicAlternates("/portfolio/"),
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 export default async function Page() {
   const content = await getPublicContent();
-  const items = portfolioItems(content.cases, content.articles);
+  const items = listingItems(content, "portfolio");
   return (
     <>
       {content.mode === "discovery" && <DiscoveryNote />}
