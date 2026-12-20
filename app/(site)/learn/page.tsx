@@ -1,3 +1,4 @@
+import { DiscoveryNote } from "@/components/discovery-note";
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
 import { publicAlternates } from "@/content/indexing";
@@ -15,6 +16,7 @@ export default async function Page() {
   const items = learnItems(content.cases, content.articles);
   return (
     <>
+      {content.mode === "discovery" && <DiscoveryNote />}
       <AppPageAnalytics path="/learn/" />
       <IndexHero
         id="learn-title"

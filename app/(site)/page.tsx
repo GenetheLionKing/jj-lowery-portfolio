@@ -1,3 +1,4 @@
+import { DiscoveryNote } from "@/components/discovery-note";
 import { AppPageAnalytics } from "@/components/app-analytics";
 import type { Metadata } from "next";
 import { publicAlternates } from "@/content/indexing";
@@ -26,10 +27,11 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const { cases, articles } = await getPublicContent();
+  const { cases, articles, mode } = await getPublicContent();
   const items = homeItems(cases, articles);
   return (
     <>
+      {mode === "discovery" && <DiscoveryNote />}
       <AppPageAnalytics path="/" />
       <section id="about" className="hero" aria-labelledby="hero-title">
         <h1 id="hero-title" className="sr-only">

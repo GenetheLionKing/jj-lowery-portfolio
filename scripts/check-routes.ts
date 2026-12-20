@@ -49,6 +49,8 @@ for (const target of ["preview", "production"]) {
       TMPDIR: process.env.TMPDIR,
       NEXT_TELEMETRY_DISABLED: "1",
       SANITY_CLI_TELEMETRY_DISABLED: "1",
+      // Both configured builds must ignore the branch-only review dataset.
+      VERCEL_GIT_COMMIT_REF: "feat/portfolio-discovery-phase1",
       NEXT_PUBLIC_SANITY_PROJECT_ID: "cachefixture",
       NEXT_PUBLIC_SANITY_DATASET: "portfolio",
       PUBLISHED_FIXTURE: records,

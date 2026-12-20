@@ -1,13 +1,26 @@
 import { getSanityPublicConfig } from "./config";
 import { readPublishedContent, decodePublishedContent } from "./read";
 
-// Import only in getStaticPaths/getStaticProps. Next removes these imports
-// from client bundles. Each regeneration reads published content once and
-// returns either complete props or a native 404; no separate existence gate.
-export async function loadDetailContent() {
-  const config = getSanityPublicConfig();
-  return config ? readPublishedContent(config) : decodePublishedContent([]);
+// Server components and Pages Router static functions must select the same
+// records. Validate configuration first, including the Production requirement.
+export async function loadSiteContent(
+  env: Record<string, string | undefined> = process.env,
+  transport: typeof fetch = fetch,
+) {
+  const config = getSanityPublicConfig(env);
+  if (config) return readPublishedContent(config, transport);
+  if (
+    env.VERCEL_ENV === "preview" &&
+    env.VERCEL_GIT_COMMIT_REF === "feat/portfolio-discovery-phase1" &&
+    env.NEXT_PUBLIC_SANITY_PROJECT_ID === undefined &&
+    env.NEXT_PUBLIC_SANITY_DATASET === undefined
+  ) {
+    const { discoveryReview } = await import("./discovery-review");
+    return discoveryReview;
+  }
+  return decodePublishedContent([]);
 }
+
 export function serializableProps<T>(props: T): T {
   return JSON.parse(JSON.stringify(props)) as T;
 }
