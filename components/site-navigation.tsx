@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { navigation, socialLinks } from "@/data/profile";
 import { SocialIcon } from "@/components/icons";
-export function SiteNavigation({ label }: { label: string }) {
+export function SiteNavigation({
+  label,
+  footer = false,
+}: {
+  label: string;
+  footer?: boolean;
+}) {
   return (
     <nav className="site-navigation" aria-label={label}>
       {navigation.map((item) => (
@@ -18,6 +24,11 @@ export function SiteNavigation({ label }: { label: string }) {
           )}
         </Link>
       ))}
+      {footer && (
+        <Link href="/privacy/" prefetch={false}>
+          Privacy
+        </Link>
+      )}
     </nav>
   );
 }

@@ -93,6 +93,12 @@ async function publicPage(route) {
   const html = visibleHtml(source);
   if (process.env.PUBLISHED_FIXTURE) {
     assert.ok(!source.includes(heldPath), "Held work link on " + route);
+    assert.doesNotMatch(source, /googletagmanager\.com|google-analytics\.com/, route);
+    assert.match(
+      html,
+      /aria-label="Footer navigation"[^>]*>(?:(?!<\/nav>)[\s\S])*?href="\/contact\/">Contact<\/a><a[^>]*href="\/privacy\/">Privacy<\/a><\/nav>/,
+      route,
+    );
     verifyHeaders(response);
     const path = route.endsWith("/") ? route : route + "/";
     verifyIndexing(html, production ? origin + path : null, route);

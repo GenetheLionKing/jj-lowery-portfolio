@@ -16,22 +16,38 @@ export default function PrivacyPage() {
         <header className="reading-heading">
           <h1>Privacy</h1>
           <p className="reading-subtitle">
-            How this portfolio measures visits.
+            Your cookie choices and how I handle messages.
           </p>
         </header>
         <div className="reading-body">
-          <h2>Google Analytics</h2>
+          <h2>Cookie choices</h2>
           <p>
-            Google Analytics loads automatically when you visit a public page on
-            jjlowery.com. There is no opt-in prompt. It helps me understand
-            which pages people visit and how they move through the site.
+            Google Analytics stays off unless you choose{" "}
+            <strong>Allow analytics</strong>. Choose{" "}
+            <strong>Essential only</strong> to keep it off. I don’t use
+            marketing cookies. Either way, you can read the site, change the
+            theme and use the contact form.
           </p>
           <p>
-            Google receives page-visit events and technical information from
-            your browser, including browser and device details. Analytics can
-            use first-party cookies to distinguish visits and maintain sessions.
-            Google may also generate its standard session and engagement events.
-            This is not anonymous browsing.
+            This site uses your browser’s local storage to remember your theme
+            and cookie choice. You can change your choice in{" "}
+            <strong>Cookie settings</strong> in the footer. If your browser
+            blocks storage, analytics stays off.
+          </p>
+          <p>
+            Switching to Essential only stops further tracking and asks your
+            browser to delete this site’s Google Analytics cookies. It can’t
+            undo data already sent to Google.
+          </p>
+          <h2>Google Analytics</h2>
+          <p>
+            If you allow analytics, I use it to understand which pages people
+            visit and how they move through the site. Google receives page-visit
+            events and technical information from your browser, including
+            browser and device details. Analytics can use first-party cookies to
+            distinguish visits and maintain sessions. Google may also generate
+            its standard session and engagement events. This is not anonymous
+            browsing.
           </p>
           <p>
             The site sends known public page paths and general page labels. It
@@ -45,7 +61,7 @@ export default function PrivacyPage() {
           </p>
           <p>
             Studio, design previews and local development are excluded.
-            Analytics does not load when JavaScript is disabled; browser privacy
+            Analytics does not load when JavaScript is disabled. Browser privacy
             tools may also block it.
           </p>
           <p>
@@ -64,9 +80,9 @@ export default function PrivacyPage() {
           <p>
             The contact form uses Cloudflare Turnstile to help prevent spam.
             Cloudflare processes technical signals, including IP address and
-            browser information, to detect bots and improve its protection.
-            This site does not send your name, email address or message to
-            Turnstile. Read the{" "}
+            browser information, to detect bots and improve its protection. This
+            site does not send your name, email address or message to Turnstile.
+            Read the{" "}
             <a href="https://www.cloudflare.com/turnstile-privacy-policy/">
               Cloudflare Turnstile Privacy Addendum
             </a>{" "}

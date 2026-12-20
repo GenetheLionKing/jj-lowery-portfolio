@@ -17,7 +17,11 @@ process.env.NEXT_PUBLIC_ANALYTICS_PRODUCTION = "true";
 const commands: unknown[] = [];
 const scripts: Record<string, unknown>[] = [];
 const location = { hostname: "www.jjlowery.com", pathname: "/", search: "" };
-const fakeWindow = { location, dataLayer: commands };
+const fakeWindow = {
+  location,
+  dataLayer: commands,
+  localStorage: { getItem: () => "analytics" },
+};
 globalThis.window = fakeWindow as unknown as Window & typeof globalThis;
 globalThis.document = {
   referrer: "",

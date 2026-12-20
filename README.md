@@ -10,7 +10,7 @@ Start with [local review](#local-review). For a handback, see [publication and e
 
 ## Stack
 
-Next.js 16.5.2, React 19.2.8, strict TypeScript, plain CSS and system fonts. Sanity Studio 6.17.0 runs under `/studio/` through next-sanity 13.3.4. Public pages read published content on the server without a token. See [Analytics scope and verification](docs/analytics.md) for production-only page views.
+Next.js 16.5.2, React 19.2.8, strict TypeScript, plain CSS and system fonts. Sanity Studio 6.17.0 runs under `/studio/` through next-sanity 13.3.4. Public pages read published content on the server without a token. See [Analytics scope and verification](docs/analytics.md) for page views collected on Production after opt-in.
 
 The App Router serves the homepage, indexes and singletons. The Pages Router serves article and case details with blocking fallback. Both use 60-second revalidation. Published edits can appear on subsequent requests without a rebuild. Missing details return a readable 404. Ordinary links and article text work without JavaScript.
 
@@ -72,7 +72,7 @@ Before releasing, configure the existing owner inbox privately in Production as 
 | `/portfolio/`, `/learn/`, `/blog/` | Each index uses its own Post placement. Separate Resource records do not populate Learn. |
 | `/blog/[slug]/`, `/work/[slug]/` | Published in-site articles and case studies. External or custom destinations link directly to their targets. |
 | `/resume/` | Direct résumé URL with a print control. The shared navigation omits it. |
-| `/contact/`, `/privacy/` | LinkedIn, X, Instagram and the [contact form](#contact-verification), plus a separate privacy disclosure. |
+| `/contact/`, `/privacy/` | LinkedIn, X, Instagram and the [contact form](#contact-verification), plus a privacy disclosure linked after Contact in the footer. Visitors can change their analytics choice in **Cookie settings**. |
 | `/studio/` | Setup instructions without configuration. With configuration, authorized editors can use the Post form and Preview. |
 
 The existing case URLs are `/work/vector-income-architecture/`, `/work/vector-performance-investigation/`, `/work/portfolio-design/` and `/work/bgm-budget-pacing/`. Each requires its published record. The shared header and footer link to About, Portfolio, Learn, Blog and Contact.

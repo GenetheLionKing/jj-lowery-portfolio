@@ -1,3 +1,4 @@
+import { CookieChoices } from "./cookie-choices";
 import Link from "next/link";
 import { SiteNavigation, SocialLinks } from "@/components/site-navigation";
 export function SiteFooter() {
@@ -12,13 +13,11 @@ export function SiteFooter() {
         >
           JJ Lowery<span className="brand-period">.</span>
         </Link>
-        <SiteNavigation label="Footer navigation" />
-        <SocialLinks label="Footer social profiles" />
-      </div>
-      <div className="container privacy-footer">
-        <Link href="/privacy/" prefetch={false}>
-          Privacy
-        </Link>
+        <SiteNavigation label="Footer navigation" footer />
+        <div className="footer-tools">
+          <SocialLinks label="Footer social profiles" />
+          <CookieChoices />
+        </div>
       </div>
     </footer>
   );

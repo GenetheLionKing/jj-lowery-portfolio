@@ -1,7 +1,20 @@
 "use client";
 
 import { createAnalyticsTracker } from "@/content/analytics-tracker";
-import { gaMeasurementId, type AnalyticsPage } from "@/content/analytics";
+import {
+  analyticsAllowed,
+  gaMeasurementId,
+  isPublicAnalyticsPath,
+  pageMatchesLocation,
+  safeAnalyticsPage,
+  type AnalyticsPage,
+} from "@/content/analytics";
+import {
+  choiceKey,
+  readChoice,
+  saveChoice,
+  type CookieChoice,
+} from "@/content/cookie-choice";
 
 declare global {
   interface Window {
@@ -11,20 +24,65 @@ declare global {
 }
 
 let tracker: ReturnType<typeof createAnalyticsTracker> | undefined;
+let tag: HTMLScriptElement | undefined;
+let currentPage: AnalyticsPage | null = null;
 
-export function trackPublicPage(page: AnalyticsPage | null) {
-  if (typeof window === "undefined" || !gaMeasurementId) return;
+function disable(disabled: boolean) {
+  window[`ga-disable-${gaMeasurementId}`] = disabled;
+}
+
+function clearAnalyticsCookies() {
+  try {
+    const names = document.cookie
+      .split(";")
+      .map((part) => part.trim().split("=")[0]);
+    for (const name of ["_ga", "_ga_" + gaMeasurementId.slice(2)]) {
+      if (!names.includes(name)) continue;
+      for (const domain of [
+        "",
+        "; Domain=" + window.location.hostname,
+        "; Domain=jjlowery.com",
+      ]) {
+        document.cookie = name + "=; Max-Age=0; Path=/" + domain;
+      }
+    }
+  } catch {
+    // Cookie access can be blocked independently of local storage.
+  }
+}
+
+function syncAnalytics() {
+  const production = process.env.NEXT_PUBLIC_ANALYTICS_PRODUCTION === "true";
+  const hostname = window.location.hostname;
+  if (!analyticsAllowed(production, hostname)) return;
+  if (readChoice() !== "analytics") {
+    // Removing a script element cannot stop a tag that already ran. Disable
+    // it first, including while in flight, then discard our queued commands.
+    disable(true);
+    if (tracker) {
+      if (window.dataLayer) window.dataLayer.length = 0;
+      tracker = undefined;
+    }
+    clearAnalyticsCookies();
+    return;
+  }
+  if (
+    !currentPage ||
+    !pageMatchesLocation(currentPage, window.location.pathname)
+  ) {
+    disable(true);
+    tracker?.page(null);
+    return;
+  }
   tracker ??= createAnalyticsTracker({
-    production: process.env.NEXT_PUBLIC_ANALYTICS_PRODUCTION === "true",
-    hostname: window.location.hostname,
+    production,
+    hostname,
     pathname: () => window.location.pathname,
     acquisition: () => ({
       search: window.location.search,
       referrer: document.referrer,
     }),
-    disable: (disabled) => {
-      window[`ga-disable-${gaMeasurementId}`] = disabled;
-    },
+    disable,
     command: function (...args: unknown[]) {
       void args;
       window.dataLayer ??= [];
@@ -33,14 +91,56 @@ export function trackPublicPage(page: AnalyticsPage | null) {
       window.dataLayer.push(arguments);
     },
     load: (failed) => {
-      const script = document.createElement("script");
-      script.id = "jj-google-analytics";
-      script.async = true;
-      script.referrerPolicy = "no-referrer";
-      script.src = `https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`;
-      script.onerror = failed;
-      document.head.appendChild(script);
+      if (tag) {
+        tag.onerror = failed;
+        return;
+      }
+      tag = document.createElement("script");
+      tag.id = "jj-google-analytics";
+      tag.async = true;
+      tag.referrerPolicy = "no-referrer";
+      tag.src = `https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`;
+      tag.onerror = failed;
+      document.head.appendChild(tag);
     },
   });
-  tracker.page(page);
+  tracker.page(currentPage);
+}
+
+export function trackPublicPage(input: AnalyticsPage | null) {
+  if (typeof window === "undefined" || !gaMeasurementId) return;
+  const path = window.location.pathname;
+  const page = safeAnalyticsPage(input);
+  // Keep only the current successful route marker, never a backlog of views.
+  if (!page || !isPublicAnalyticsPath(path)) currentPage = null;
+  else if (pageMatchesLocation(page, path)) currentPage = page;
+  else return;
+  syncAnalytics();
+}
+
+export function chooseCookies(choice: CookieChoice) {
+  const saved = saveChoice(choice);
+  syncAnalytics();
+  return saved;
+}
+
+export function watchCookieChoice(
+  onChange: (choice: CookieChoice | null) => void,
+) {
+  function refresh() {
+    syncAnalytics();
+    onChange(readChoice());
+  }
+  function changed(event: StorageEvent) {
+    if (event.key === choiceKey || event.key === null) refresh();
+  }
+  window.addEventListener("storage", changed);
+  window.addEventListener("pageshow", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  refresh();
+  return () => {
+    window.removeEventListener("storage", changed);
+    window.removeEventListener("pageshow", refresh);
+    document.removeEventListener("visibilitychange", refresh);
+  };
 }
