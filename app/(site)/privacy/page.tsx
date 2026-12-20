@@ -22,16 +22,21 @@ export default function PrivacyPage() {
         <div className="reading-body">
           <h2>Cookie choices</h2>
           <p>
-            Google Analytics stays off unless you choose{" "}
-            <strong>Allow analytics</strong>. Choose{" "}
-            <strong>Essential only</strong> to keep it off. I don’t use
-            marketing cookies. Either way, you can read the site, change the
-            theme and use the contact form.
+            <strong>Accept cookies</strong> turns on Google Analytics. Closing
+            the notice with the × saves <strong>Essential only</strong> and
+            keeps analytics off. I don’t use marketing cookies. Either way, you
+            can read the site, change the theme and use the contact form.
           </p>
           <p>
-            This site uses your browser’s local storage to remember your theme
-            and cookie choice. You can change your choice in{" "}
-            <strong>Cookie settings</strong> in the footer.
+            If you keep browsing without choosing, analytics stays off. The
+            notice disappears on the next page. A flag in session storage keeps
+            it hidden for the rest of this tab’s session.
+          </p>
+          <p>
+            You can choose <strong>Allow analytics</strong> or{" "}
+            <strong>Essential only</strong> anytime in{" "}
+            <strong>Cookie settings</strong> in the footer. Your browser’s local
+            storage remembers your theme and any choice you make.
           </p>
           <p>
             If your browser can’t save a choice, analytics stays off while

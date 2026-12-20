@@ -546,6 +546,8 @@ test("failed script loading disables future commands and never interrupts readin
 
 test("privacy and the footer link work without JavaScript, and the header stays unchanged", () => {
   const html = renderToStaticMarkup(createElement(PrivacyPage));
+  assert.match(html, /Accept cookies/);
+  assert.match(html, /keep browsing without choosing, analytics stays off/);
   assert.match(html, /Essential only/);
   assert.match(html, /Allow analytics/);
   assert.match(html, /Cookie settings/);
