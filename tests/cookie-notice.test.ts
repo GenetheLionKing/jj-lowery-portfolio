@@ -55,7 +55,18 @@ test("onward navigation hides the notice without consent and leaves settings ava
   });
   const settings = () =>
     tree.root.findByProps({ className: "cookie-settings" });
-  assert.equal(tree.root.findAllByType("h2").length, 0);
+  function assertSettings(expanded: boolean) {
+    assert.equal(settings().props["aria-expanded"], expanded);
+    assert.equal(
+      settings().props["aria-controls"],
+      expanded ? "cookie-choices" : undefined,
+    );
+    assert.equal(tree.root.findAllByType("h2").length, expanded ? 1 : 0);
+    if (expanded) {
+      assert.equal(tree.root.findByType("aside").props.id, "cookie-choices");
+    }
+  }
+  assertSettings(false);
   assert.match(tree.root.findByType("a").props.href, /^\/privacy\/?$/);
   assert.deepEqual(
     [...sessionStorage.values],
@@ -65,7 +76,10 @@ test("onward navigation hides the notice without consent and leaves settings ava
     browser.dispatchEvent(new Event("pageshow"));
   });
   assert.equal(tree.root.findAllByType("aside").length, 1);
+  await act(async () => settings().props.onClick());
+  assertSettings(true);
   await act(async () => tree.update(page("/privacy/")));
+  assertSettings(false);
   assert.equal(tree.root.findAllByType("aside").length, 0);
   await act(async () => tree.update(page("/")));
   assert.equal(tree.root.findAllByType("aside").length, 0);
@@ -82,11 +96,22 @@ test("onward navigation hides the notice without consent and leaves settings ava
     ["Essential only", "Allow analytics"],
   );
   await act(async () => choices()[1].props.onClick());
+  assertSettings(false);
   assert.equal(localStorage.getItem(choiceKey), "analytics");
   await act(async () => settings().props.onClick());
   assert.equal(choices()[1].props["aria-pressed"], true);
   await act(async () => choices()[0].props.onClick());
   assert.equal(localStorage.getItem(choiceKey), "essential");
+  await act(async () => settings().props.onClick());
+  t.mock.method(localStorage, "setItem", () => {
+    throw Error("read-only");
+  });
+  await act(async () => choices()[1].props.onClick());
+  assert.equal(tree.root.findByProps({ role: "status" }).type, "p");
+  assertSettings(true);
+  await act(async () => settings().props.onClick());
+  assertSettings(false);
+  assert.equal(tree.root.findAllByType("aside").length, 0);
   Object.defineProperty(browser, "sessionStorage", {
     get() {
       throw Error("blocked");

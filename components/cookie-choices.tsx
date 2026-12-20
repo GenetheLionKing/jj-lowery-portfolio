@@ -26,7 +26,7 @@ function CookieControls() {
   const panel = useRef<HTMLElement>(null);
   const firstVisit = useRef<boolean | undefined>(undefined);
   const open = editing || (!dismissed && choice === null);
-  const compact = !editing && !failed;
+  const compact = !editing;
 
   useEffect(() => {
     const stop = watchCookieChoice((next) => {
@@ -104,6 +104,7 @@ function CookieControls() {
     setChoice(saved ? value : null);
     setFailed(!saved);
     if (saved) close();
+    else setEditing(true);
   }
 
   return (
@@ -112,8 +113,8 @@ function CookieControls() {
         ref={trigger}
         type="button"
         className="cookie-settings"
-        aria-expanded={open}
-        aria-controls={open ? "cookie-choices" : undefined}
+        aria-expanded={editing}
+        aria-controls={editing ? "cookie-choices" : undefined}
         onClick={() => (editing ? close() : setEditing(true))}
       >
         Cookie settings
