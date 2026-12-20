@@ -1,10 +1,12 @@
 # Portfolio Analytics
 
-Public production pages collect GA4 page views only after the visitor chooses **Allow analytics**. The owner-approved destination is **G-YRGF46MB1T**, in the JJ Lowery account (411410489), web stream 16081799346, for `https://www.jjlowery.com`. No API key, Measurement Protocol secret, service account or CMS setting is involved.
+Public production pages collect GA4 page views only after the visitor chooses **Accept cookies** or **Allow analytics**. The owner-approved destination is **G-YRGF46MB1T**, in the JJ Lowery account (411410489), web stream 16081799346, for `https://www.jjlowery.com`. No API key, Measurement Protocol secret, service account or CMS setting is involved.
 
 ## Cookie choices
 
-The shared footer on both public routers puts **Privacy** after **Contact**. Its JavaScript controls offer **Essential only** and **Allow analytics** with equal emphasis. **Cookie settings** reopens the choices. The site has no marketing tags. Theme preferences and contact verification work independently. Without JavaScript, Privacy remains readable and analytics stays off. Studio has no cookie panel.
+On the first page without a saved choice, **Accept cookies** opts into Google Analytics and the × saves **Essential only**. The inline **Privacy policy** link explains both options. The shared footer on both public routers puts **Privacy** after **Contact**. **Cookie settings** opens the full controls with **Essential only** and **Allow analytics** and marks the saved choice. The site has no marketing tags. Theme preferences and contact verification work independently. Without JavaScript, Privacy remains readable and analytics stays off. Studio has no cookie panel.
+
+Continuing to another page, including Privacy, hides the notice without saving a choice or granting consent. The [notice flag](../content/cookie-notice.ts) stores only `1` under `jj-lowery-cookie-notice-seen` in session storage on first display. It survives reloads and switches between routers within that tab. No URL or visitor ID is stored. If session storage is unavailable, the notice may reappear in a new document. The footer controls remain available.
 
 The [choice store](../content/cookie-choice.ts) accepts only `essential` or `analytics` at `jj-lowery-cookie-choice-v1` in local storage for this origin. Choices last until changed or cleared. Same-origin tabs synchronize through storage events. Page restoration and visibility changes recheck storage.
 
@@ -54,14 +56,14 @@ The owner should also verify that the Google tag's destination list contains onl
 
 ## Verification and owner handoff
 
-Run `pnpm check` and `git diff --check`. The [router tests](../tests/analytics.test.ts) exercise real Next contexts and mocked commands, including production React, acquisition sanitization, duplicate effects, missing pages and script failures. The [cookie tests](../tests/cookie-choices.test.ts) cover consent, storage failures, tab changes, cookie cleanup, withdrawal and re-enabling without another script. Both use in-memory substitutes without sending Google traffic. The built-server tests check footer links and the absence of Google Analytics URLs in initial markup. These checks cannot verify browser cookie policies, actual SDK traffic or Google’s ingestion.
+Run `pnpm check` and `git diff --check`. The [router tests](../tests/analytics.test.ts) exercise real Next contexts and mocked commands, including production React, acquisition sanitization, duplicate effects, missing pages and script failures. The [cookie tests](../tests/cookie-choices.test.ts) cover consent, storage failures, tab changes, cookie cleanup, withdrawal and re-enabling without another script. The [notice tests](../tests/cookie-notice.test.ts) exercise the first-visit controls, onward navigation, tab storage and reopening settings. These tests use in-memory substitutes without sending Google traffic. The built-server tests check footer links and the absence of Google Analytics URLs in initial markup. These checks cannot verify browser cookie policies, actual SDK traffic or Google’s ingestion.
 
-In a fresh browser profile, verify no Analytics requests or cookies before a choice and after **Essential only**. Check keyboard focus, short landscape screens, print and the contact form with the notice open. Use **Cookie settings** to change a choice and verify the result persists in another tab. Preview and local builds should stay quiet even after opt-in.
+In a fresh browser profile, verify no Analytics requests or cookies before a choice. Follow **Privacy policy**, open a Blog article and go back. The notice should stay hidden with no saved choice. In a fresh tab, close with × and confirm **Essential only** is saved. Check keyboard focus, short landscape screens, print and the contact form with the notice open. Use **Cookie settings** to change a choice and verify the result persists in another tab. Preview and local builds should stay quiet even after opt-in.
 
 After deployment, the owner can validate real traffic with the following steps.
 
 1. Select the **JJ Lowery** account and the portfolio property with web stream **16081799346 / G-YRGF46MB1T**.
-2. Open the public production site yourself with JavaScript enabled. Choose **Allow analytics**, then visit About and a Blog article. A blocker or privacy extension can prevent collection.
+2. Open the public production site yourself with JavaScript enabled. Choose **Accept cookies** or use **Allow analytics** in **Cookie settings**, then visit About and a Blog article. A blocker or privacy extension can prevent collection.
 3. Check the property's **Reports → Realtime** for that visit and `page_view` activity. Check page locations are canonical URLs without query strings or fragments. A query/hash-only change should not add a view; Studio and preview visits should not appear. For naturally arriving referral/tagged visits, check processed **Traffic acquisition** source/medium and campaign results; Realtime's active-user count alone does not prove those dimensions.
 4. Reopen **Cookie settings**, choose **Essential only** and confirm new views stop, Analytics cookies clear and an open form retains its input.
 5. If nothing arrives, confirm the selected destination and Enhanced measurement state first, then check whether your browser blocked the Google tag. Source/build checks alone do not prove a received event.
