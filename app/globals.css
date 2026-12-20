@@ -6,6 +6,7 @@
 @import url("../styles/theme.css");
 @import url("../styles/pages.css");
 @import url("../styles/contact.css");
+@import url("../styles/cookie-choices.css");
 @import url("../styles/publishing.css");
 @import url("../styles/index-editorial.css");
 @import url("../styles/reading-article.css");
@@ -204,15 +205,15 @@
     font-size: 15px;
     white-space: nowrap;
   }
-  .privacy-footer {
-    margin-top: 16px;
-    font-size: 13px;
-    color: var(--muted);
+  .site-footer .site-navigation {
+    justify-content: center;
+    flex-wrap: wrap;
+    row-gap: 0;
   }
-  .privacy-footer a {
-    display: inline-block;
-    padding-block: 10px;
-    text-decoration: underline;
+  .footer-tools {
+    display: flex;
+    align-items: center;
+    gap: 18px;
   }
   .site-footer .site-navigation a {
     font-size: 13px;

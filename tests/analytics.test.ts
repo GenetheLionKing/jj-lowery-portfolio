@@ -31,6 +31,8 @@ import {
 import { PagesAnalytics } from "../components/pages-analytics";
 import PrivacyPage from "../app/(site)/privacy/page";
 import { SiteFooter } from "../components/site-footer";
+import { SiteHeader } from "../components/site-header";
+import { chooseCookies } from "../components/analytics-client";
 
 const emptyCampaign = {
   campaign_source: "",
@@ -542,15 +544,32 @@ test("failed script loading disables future commands and never interrupts readin
   assert.doesNotThrow(() => throwing.page(appAnalyticsPage("/")));
 });
 
-test("public privacy disclosure and footer link remain readable without JavaScript and contain no consent prompt", () => {
+test("privacy and the footer link work without JavaScript, and the header stays unchanged", () => {
   const html = renderToStaticMarkup(createElement(PrivacyPage));
-  assert.match(html, /loads automatically/);
-  assert.match(html, /no opt-in prompt/);
+  assert.match(html, /Essential only/);
+  assert.match(html, /Allow analytics/);
+  assert.match(html, /Cookie settings/);
+  assert.match(
+    html,
+    /analytics stays off while storage is blocked or read-only/,
+  );
+  assert.match(
+    html,
+    /older choice may take effect again when storage becomes writable/,
+  );
+  assert.match(html, /clear this site’s data in your browser/);
+  assert.match(html, /marketing cookies/);
   assert.match(html, /first-party cookies/);
   assert.match(html, /not anonymous browsing/);
-  assert.doesNotMatch(html, /<button|accept analytics|decline analytics/i);
+  assert.doesNotMatch(html, /loads automatically|no opt-in prompt/);
+  const footer = renderToStaticMarkup(createElement(SiteFooter));
   assert.match(
-    renderToStaticMarkup(createElement(SiteFooter)),
+    footer,
+    /href="\/contact\/?">Contact<\/a><a[^>]*href="\/privacy\/?">Privacy<\/a><\/nav>/,
+  );
+  assert.doesNotMatch(footer, /<button|googletagmanager/);
+  assert.doesNotMatch(
+    renderToStaticMarkup(createElement(SiteHeader)),
     /href="\/privacy\/?"/,
   );
 });
@@ -571,7 +590,16 @@ test("actual App and Pages router adapters share one browser tag, survive Strict
     search:
       "?utm_source=linkedin&utm_medium=social&utm_campaign=portfolio_share&email=person%40example.com",
   };
-  const fakeWindow = { location, dataLayer: [] as unknown[] };
+  const storage = new Map<string, string>();
+  const fakeWindow = {
+    location,
+    dataLayer: [] as unknown[],
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+      removeItem: (key: string) => storage.delete(key),
+    },
+  };
   globalThis.window = fakeWindow as unknown as Window & typeof globalThis;
   globalThis.document = {
     createElement: () => ({}),
@@ -633,6 +661,12 @@ test("actual App and Pages router adapters share one browser tag, survive Strict
     assert.equal(commands().length, 0);
     location.pathname = "/";
     await act(async () => renderer!.update(app("/")));
+    assert.equal(scripts.length, 0);
+    assert.equal(commands().length, 0);
+    assert.equal(chooseCookies("essential"), true);
+    assert.equal(scripts.length, 0);
+    assert.equal(commands().length, 0);
+    assert.equal(chooseCookies("analytics"), true);
     assert.equal(scripts.length, 1);
     assert.equal(views().length, 1);
     assert.equal(
