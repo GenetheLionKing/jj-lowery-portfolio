@@ -21,8 +21,12 @@ export default async function Page() {
       <AppPageAnalytics path="/portfolio/" />
       <IndexHero id="portfolio-title" title="portfolio">
         {content.resume && (
-          <Link href="/resume/" className="button button-dark" prefetch={false}>
-            View my résumé <ArrowIcon direction="right" />
+          <Link
+            href="/resume/"
+            className="button portfolio-resume"
+            prefetch={false}
+          >
+            View résumé <ArrowIcon direction="right" />
           </Link>
         )}
       </IndexHero>
