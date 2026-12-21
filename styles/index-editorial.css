@@ -16,6 +16,36 @@
   line-height: 1.55;
   letter-spacing: -0.015em;
 }
+.index-hero:has(.portfolio-resume) {
+  padding-bottom: 32px;
+}
+.index-hero-layout:has(.portfolio-resume) {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+.portfolio-resume {
+  min-width: min(190px, 100%);
+  max-width: 100%;
+  min-height: 54px;
+  padding: 12px 22px;
+  gap: 20px;
+  border-color: color-mix(in srgb, var(--line) 88%, var(--ink));
+  border-radius: 8px;
+  font-size: 1rem;
+  font-weight: 500;
+}
+.portfolio-resume .arrow-icon {
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+.portfolio-resume:is(:hover, :focus-visible) {
+  border-color: var(--accent);
+  background: var(--surface);
+}
 .index-content {
   border-top: 1px solid var(--line);
   padding-block: 48px 72px;
@@ -124,9 +154,6 @@
   .index-hero-lead {
     margin-top: 20px;
     font-size: 18px;
-  }
-  .index-hero .button {
-    margin-top: 20px;
   }
   .index-content {
     padding-block: 32px 48px;

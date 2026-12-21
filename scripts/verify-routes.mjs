@@ -169,7 +169,7 @@ async function verifyNavigationWithoutJavaScript() {
   assert.doesNotMatch(portfolio, /class="index-hero-lead"/);
   assert.match(
     portfolio,
-    /<a\b(?=[^>]*class="button button-dark")[^>]*href="\/resume\/"[^>]*>View my résumé/,
+    /<a\b(?=[^>]*class="button portfolio-resume")[^>]*href="\/resume\/"[^>]*>View résumé\s*<svg\b[^>]*class="arrow-icon"/,
   );
   const resume = await follow(portfolio, "/resume/");
   await follow(resume, incomePath);
