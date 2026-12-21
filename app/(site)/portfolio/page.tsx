@@ -7,13 +7,11 @@ import { PortfolioGrid } from "@/components/portfolio-grid";
 import { IndexHero } from "@/components/index-hero";
 import { getPublicContent } from "@/content/public";
 import { workItems } from "@/content/work-release";
-const introduction =
-  "I’ve automated reporting for an advertising agency and helped build a budgeting app. Here’s how I figured out what needed to change and checked that it worked.";
 
 export const metadata: Metadata = {
   alternates: publicAlternates("/portfolio/"),
   title: "Portfolio",
-  description: introduction,
+  description: "Selected projects and case studies by JJ Lowery.",
 };
 export default async function Page() {
   const content = await getPublicContent();
@@ -21,9 +19,9 @@ export default async function Page() {
   return (
     <>
       <AppPageAnalytics path="/portfolio/" />
-      <IndexHero id="portfolio-title" title="portfolio" lead={introduction}>
+      <IndexHero id="portfolio-title" title="portfolio">
         {content.resume && (
-          <Link href="/resume/" className="text-link" prefetch={false}>
+          <Link href="/resume/" className="button button-dark" prefetch={false}>
             View my résumé <ArrowIcon direction="right" />
           </Link>
         )}
