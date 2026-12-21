@@ -36,6 +36,7 @@ import {
 } from "./about-sections";
 import { aboutSkillTypes } from "./about-skills";
 import { nativeAboutData } from "../content/native-about";
+import { isHiddenAboutSection } from "../content/about-presentation";
 import { aboutGalleryField } from "./about-gallery";
 import { postThumbnailPreviews } from "../content/image-thumbnail";
 
@@ -241,6 +242,16 @@ const originalTypes = [
     validation: (rule) =>
       rule.custom((value) => {
         try {
+          // Keep identities valid across both hidden and visible sections.
+          const sections = value?.sections;
+          if (Array.isArray(sections) && sections.some(isHiddenAboutSection)) {
+            const keys = sections.map((section) => section?._key?.trim());
+            if (keys.some((key) => !key) || new Set(keys).size !== keys.length)
+              return "Each About section needs a unique key";
+            if (sections.some((section) =>
+              !aboutSectionTypes.some((type) => type.name === section._type)
+            )) return "Choose a registered About section layout";
+          }
           return validateModel(
             nativeAboutData((value ?? {}) as Record<string, unknown>, {
               projectId: "validation",

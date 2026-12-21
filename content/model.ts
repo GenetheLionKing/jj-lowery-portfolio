@@ -5,6 +5,7 @@ import { skillTreeIssue, skillTreeLimits } from "./about-skill-tree";
 import {
   aboutCarouselImageLimit,
   aboutImageWidthBounds,
+  isHiddenAboutSection,
   textAlignments,
 } from "./about-presentation";
 
@@ -400,15 +401,20 @@ export const aboutSchema = z
       .default([]),
     builds: z.array(slug).max(6).default([]),
     storyLinkLabel: legacyAboutText,
-    sections: z
-      .array(aboutSectionSchema)
-      .refine(
-        (sections) =>
-          new Set(sections.map((section) => section._key)).size ===
-          sections.length,
-        "Section keys must be unique",
-      )
-      .optional(),
+    sections: z.preprocess(
+      (value) =>
+        Array.isArray(value)
+          ? value.filter((item) => !isHiddenAboutSection(item))
+          : value,
+      z.array(aboutSectionSchema)
+        .refine(
+          (sections) =>
+            new Set(sections.map((section) => section._key)).size ===
+            sections.length,
+          "Section keys must be unique",
+        )
+        .optional(),
+    ),
   })
   .superRefine((about, ctx) => {
     if (about.sections !== undefined) return;
