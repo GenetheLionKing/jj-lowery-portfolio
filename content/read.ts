@@ -14,7 +14,7 @@ export const publishedQuery = `*[_type in ["about", "resume", "post", "resource"
     "mainImage": select(defined(mainImage.asset) => mainImage{..., ${imageProjection}}, defined(mainImage.src) => mainImage),
     "body": body${bodyProjection},
     _type == "about" && defined(gallery) => {"gallery": gallery[]{..., defined(asset) => {${imageProjection}}}},
-    _type == "about" && defined(sections) => {"sections": sections[]{...,
+    _type == "about" && defined(sections) => {"sections": sections[hiddenOnSite != true]{...,
       "image": select(defined(image.asset) => image{${imageProjection}}, defined(image.src) => image),
       _type == "aboutImageCarousel" => {"images": images[]{..., defined(asset) => {${imageProjection}}}},
       _type == "aboutSkillsCarousel" => {"trees": trees[]{..., "nodes": nodes[]{...,

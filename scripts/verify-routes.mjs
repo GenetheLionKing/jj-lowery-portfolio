@@ -92,6 +92,16 @@ async function publicPage(route) {
   const source = await response.text();
   const html = visibleHtml(source);
   if (process.env.PUBLISHED_FIXTURE) {
+    if (route === "/about/") {
+      assert.match(html, /Visible About fixture/);
+      assert.equal((html.match(/class="about-section-divider"/g) ?? []).length, 1);
+      assert.doesNotMatch(source, /Hidden About fixture|hidden-skills/);
+      const flight = await fetch(base + route, { headers: { RSC: "1" } });
+      assert.match(flight.headers.get("content-type") ?? "", /text\/x-component/);
+      const payload = await flight.text();
+      assert.match(payload, /Visible About fixture/);
+      assert.doesNotMatch(payload, /Hidden About fixture|hidden-skills/);
+    }
     assert.ok(!source.includes(heldPath), "Held work link on " + route);
     assert.doesNotMatch(source, /googletagmanager\.com|google-analytics\.com/, route);
     assert.match(

@@ -114,6 +114,52 @@ test("native and actual published GROQ resolve carousel, badge and rich-body ass
   }
 });
 
+test("an unfinished My skills node can be hidden without losing its tier, keys or neighbors", async () => {
+  const incomplete = {
+    ...skillSection,
+    headline: "My skills",
+    trees: [
+      {
+        ...nativeTree,
+        nodes: [{ _key: "unfinished", _type: "aboutSkillNode", tier: 1 }],
+      },
+    ],
+  };
+  const before = structuredClone(incomplete);
+  const hidden = { ...incomplete, hiddenOnSite: true };
+  const mixed = [nativeSections[0], hidden];
+  const saved = structuredClone(mixed);
+  const result = await nativeValidate(mixed);
+  assert.equal(result.status, "passed", JSON.stringify(result.markers));
+  assert.deepEqual(result.markers, []);
+  assert.deepEqual(mixed, saved);
+  assert.deepEqual(
+    nativeAboutData({ sections: mixed }, config),
+    nativeAboutData({ sections: [nativeSections[0]] }, config),
+  );
+
+  for (const visible of [incomplete, { ...incomplete, hiddenOnSite: false }]) {
+    const restored = await nativeValidate([nativeSections[0], visible]);
+    assert.equal(restored.status, "failed");
+    for (const field of ["name", "badge", "body", "status", "ranks"]) {
+      assert.ok(
+        restored.markers.some(({ path }) => path.at(-1) === field),
+        field,
+      );
+    }
+  }
+  assert.deepEqual(incomplete, before);
+  const sibling = { ...incomplete, _key: "visible" };
+  const invalid = await nativeValidate([hidden, sibling]);
+  assert.equal(invalid.status, "failed");
+  assert.ok(invalid.markers.some(({ path }) => path.at(-1) === "badge"));
+  assert.ok(
+    invalid.markers.every(
+      ({ path }) => !JSON.stringify(path).includes('"skills"'),
+    ),
+  );
+});
+
 test("actual Studio schemas expose sortable native editors, editable default heading and actionable relationship validation", async () => {
   const valid = await nativeValidate(nativeSections);
   assert.equal(valid.status, "passed", JSON.stringify(valid.markers));

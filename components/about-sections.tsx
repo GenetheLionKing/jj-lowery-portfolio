@@ -7,6 +7,7 @@ import { AboutImageCarousel } from "./about-image-carousel";
 import { AboutSkillsCarousel } from "./about-skills-carousel";
 import {
   alignmentStyle,
+  isHiddenAboutSection,
   type AboutBlockAlignment,
   type TextAlignment,
 } from "@/content/about-presentation";
@@ -148,6 +149,7 @@ function SectionContent({ section }: { section: AboutSection }) {
 
 export function AboutSections({ sections }: { sections: AboutSection[] }) {
   const visible = sections.filter((section) =>
+    !isHiddenAboutSection(section) &&
     (section._type !== "aboutImageCarousel" || section.images.length > 0) &&
     (section._type !== "aboutSkillsCarousel" || section.trees.some((tree) => tree.nodes.length)),
   );

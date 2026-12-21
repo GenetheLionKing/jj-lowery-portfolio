@@ -1,4 +1,5 @@
-import { defineField, defineType } from "sanity";
+import { defineField, defineType, type ValidationContext } from "sanity";
+import { inHiddenSection } from "./about-visibility";
 import { aboutBodySchema, aboutSkillTreeSchema, postImageSchema } from "../content/model";
 import { skillTreeLimits } from "../content/about-skill-tree";
 import { nativeImageData, nativeRichTextData } from "../content/native-media";
@@ -8,7 +9,7 @@ import { SkillPrerequisiteInput } from "./skill-prerequisite-input";
 
 const skillBody = (name: string, title: string) => ({
   ...richTextField(name, title, false),
-  validation: (rule: import("sanity").Rule) => rule.required().max(300).custom((value) => {
+  validation: (rule: import("sanity").Rule, context?: ValidationContext) => inHiddenSection(context) ? rule.max(300) : rule.required().max(300).custom((value) => {
     if (value == null) return true;
     try {
       const result = aboutBodySchema.safeParse(nativeRichTextData(value, { projectId: "validation", dataset: "portfolio" }));
@@ -32,7 +33,7 @@ export const aboutSkillTypes = [
       defineField({
         name: "name", title: "Skill name", type: "string",
         description: "Use up to 32 characters for the visible badge name. Put the explanation in Skill description.",
-        validation: (rule) => rule.required().max(skillTreeLimits.name),
+        validation: (rule, context) => (inHiddenSection(context) ? rule : rule.required()).max(skillTreeLimits.name),
       }),
       defineField({
         name: "tier", title: "Tier / badge row", type: "number", initialValue: 1,
@@ -44,14 +45,14 @@ export const aboutSkillTypes = [
         name: "status", title: "Badge state", type: "string",
         options: { layout: "radio", list: [{ title: "Locked", value: "locked" }, { title: "Unlocked", value: "unlocked" }] },
         description: "Choose JJ’s authored badge state. Locked badges remain selectable and all details stay readable. No state is inferred.",
-        validation: (rule) => rule.required(),
+        validation: (rule, context) => inHiddenSection(context) ? rule : rule.required(),
       }),
       defineField({
         name: "badge", title: "Badge image", type: "image",
         options: { accept: "image/jpeg,image/png,image/webp" },
         description: "Upload distinct artwork for this badge. The full artwork appears inside a consistent shield frame. Upload only artwork intended to be public, including on drafts.",
-        fields: [defineField({ name: "alt", title: "Alternative text", type: "string", validation: (rule) => rule.required().max(12000) })],
-        validation: (rule) => rule.required().custom((value) => {
+        fields: [defineField({ name: "alt", title: "Alternative text", type: "string", validation: (rule, context) => (inHiddenSection(context) ? rule : rule.required()).max(12000) })],
+        validation: (rule, context) => inHiddenSection(context) ? rule : rule.required().custom((value) => {
           if (!value) return true;
           try {
             return postImageSchema.safeParse(nativeImageData(value, { projectId: "validation", dataset: "portfolio" })).success ? true : "Add a valid badge image and alternative text";
@@ -59,7 +60,7 @@ export const aboutSkillTypes = [
         }),
       }),
       skillBody("body", "Skill description"),
-      defineField({ name: "ranks", title: "Ranks 1–4", type: "aboutSkillRanks", description: "Write a separate description for each rank. Every rank remains readable regardless of badge state or current rank.", validation: (rule) => rule.required() }),
+      defineField({ name: "ranks", title: "Ranks 1–4", type: "aboutSkillRanks", description: "Write a separate description for each rank. Every rank remains readable regardless of badge state or current rank.", validation: (rule, context) => inHiddenSection(context) ? rule : rule.required() }),
       defineField({
         name: "currentRank", title: "Current rank (optional)", type: "number",
         options: { list: [1, 2, 3, 4].map((value) => ({ title: `Rank ${value}`, value })) },
@@ -77,7 +78,7 @@ export const aboutSkillTypes = [
   defineType({
     name: "aboutSkillTree", title: "Skill tree / category", type: "object",
     fields: [
-      defineField({ name: "title", title: "Category title", type: "string", validation: (rule) => rule.required().max(120) }),
+      defineField({ name: "title", title: "Category title", type: "string", validation: (rule, context) => (inHiddenSection(context) ? rule : rule.required()).max(120) }),
       defineField({
         name: "headerColor", title: "Category header color", type: "string", initialValue: "emerald",
         options: { list: [{ title: "Emerald", value: "emerald" }, { title: "Indigo", value: "indigo" }, { title: "Amber", value: "amber" }, { title: "Rose", value: "rose" }] },
@@ -90,8 +91,8 @@ export const aboutSkillTypes = [
         validation: (rule) => rule.max(skillTreeLimits.nodes),
       }),
     ],
-    validation: (rule) => rule.custom((value) => {
-      if (!value) return true;
+    validation: (rule) => rule.custom((value, context) => {
+      if (!value || inHiddenSection(context)) return true;
       try {
         const result = aboutSkillTreeSchema.safeParse(nativeSkillTreeData(value, { projectId: "validation", dataset: "portfolio" }));
         return result.success ? true : result.error.issues[0].message;

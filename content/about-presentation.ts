@@ -27,3 +27,13 @@ export function isTextAlignment(value: unknown): value is TextAlignment {
 
 export const aboutImageWidthBounds = { min: 160, max: 800 } as const;
 export const aboutCarouselImageLimit = 18;
+
+/** Only an explicit boolean on an About section changes its visibility. */
+export function isHiddenAboutSection(section: unknown): boolean {
+  return (
+    typeof section === "object" &&
+    section !== null &&
+    "hiddenOnSite" in section &&
+    section.hiddenOnSite === true
+  );
+}

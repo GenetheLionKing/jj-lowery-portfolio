@@ -1,4 +1,5 @@
 import type { SanityPublicConfig } from "./config";
+import { isHiddenAboutSection } from "./about-presentation";
 import { nativeImageData, nativeRichTextData } from "./native-media";
 
 export function nativeSkillTreeData(value: unknown, config: SanityPublicConfig) {
@@ -30,7 +31,9 @@ export function nativeAboutData(
   if (doc.sections == null) {
     delete data.sections;
   } else if (Array.isArray(doc.sections)) {
-    data.sections = doc.sections.map((section: unknown) => {
+    // Validate a copy. Unfinished hidden assets must not be resolved.
+    const visible = doc.sections.filter((item) => !isHiddenAboutSection(item));
+    data.sections = visible.map((section: unknown) => {
       if (!section || typeof section !== "object") return section;
       const item = section as Record<string, unknown>;
       return {

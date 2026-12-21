@@ -11,6 +11,7 @@ import type {
 } from "sanity";
 import { act, create, type ReactTestRenderer } from "react-test-renderer";
 import { AboutView } from "../components/about-view";
+import { AboutSections } from "../components/about-sections";
 import {
   aboutSchema,
   aboutSectionSchema,
@@ -172,6 +173,68 @@ test("absent sections preserve the existing page; explicit empty stays empty inc
     aboutSchema.safeParse({ title: "About", sections }).success,
     true,
   );
+});
+
+test("visibility affects only explicit hidden sections, preserving order, media and the authored empty state", () => {
+  const hidden = {
+    ...stacked[0],
+    hiddenOnSite: true,
+    headline: "Hidden heading",
+    image: { ...image, alt: "Hidden media" },
+  };
+  const visible = { ...stacked[1], hiddenOnSite: false };
+  const mixed = [sections[0], hidden, visible];
+  const doc = {
+    ...seedAbout,
+    _type: "about",
+    _id: "about",
+    sections: mixed,
+    gallery: [{ ...image, _key: "gallery" }],
+  };
+  const original = structuredClone(doc);
+  const decoded = decodePublishedContent([doc]).about!;
+  assert.deepEqual(decoded.sections, [sections[0], stacked[1]]);
+  assert.doesNotMatch(JSON.stringify(decoded), /Hidden heading|Hidden media/);
+  assert.equal(decoded.gallery[0].alt, image.alt);
+  assert.deepEqual(decoded.introduction, seedAbout.introduction);
+  assert.equal(
+    render(doc),
+    render({ ...doc, sections: [sections[0], stacked[1]] }),
+  );
+  // Defense in depth for callers passing an already typed array directly.
+  const html = renderToStaticMarkup(
+    createElement(AboutSections, { sections: mixed }),
+  );
+  assert.doesNotMatch(html, /Hidden heading|Hidden media/);
+  assert.equal(html.match(/about-section-divider/g)?.length, 2);
+  assert.equal(
+    renderToStaticMarkup(createElement(AboutSections, { sections: [hidden] })),
+    "",
+  );
+  const restored = { ...hidden, hiddenOnSite: false };
+  const shown = aboutSchema.parse({
+    ...doc,
+    sections: [sections[0], restored, visible],
+  });
+  assert.deepEqual(
+    shown.sections?.map((item) => item._key),
+    ["left", "above", "below"],
+  );
+  assert.match(render(shown), /Hidden heading[\s\S]*Hidden media/);
+  assert.deepEqual(doc, original);
+
+  const unfinished = { ...hidden, image: { asset: { _ref: "unfinished" } } };
+  const allHidden = { ...doc, sections: [unfinished] };
+  assert.deepEqual(nativeAboutData(allHidden, config).sections, []);
+  assert.deepEqual(decodePublishedContent([allHidden]).about?.sections, []);
+  assert.equal(render(allHidden), render({ ...doc, sections: [] }));
+  for (const hiddenOnSite of [false, undefined, "true", 1]) {
+    assert.throws(() =>
+      decodePublishedContent([
+        { ...doc, sections: [{ ...unfinished, hiddenOnSite }] },
+      ]),
+    );
+  }
 });
 
 test("hero title, introduction and portrait stay identical for absent, empty and authored sections", () => {
@@ -564,11 +627,21 @@ test("actual published GROQ resolves nested assets and rich copy, retains case s
     metadata: { dimensions: { width: 1640, height: 1294 } },
   };
   const mixed = [...sections, ...stacked];
+  const hidden = {
+    _type: "aboutSkillsCarousel",
+    _key: "hidden",
+    hiddenOnSite: true,
+    headline: "Excluded before projection",
+    trees: [{ nodes: [{ tier: 1 }] }],
+  };
   const published = {
     ...seedAbout,
     _type: "about",
     _id: "about",
-    sections: mixed.map((section) => ({ ...section, image: nativeImage })),
+    sections: [
+      hidden,
+      ...mixed.map((section) => ({ ...section, image: nativeImage })),
+    ],
   };
   const dataset = [
     asset,
@@ -589,6 +662,16 @@ test("actual published GROQ resolves nested assets and rich copy, retains case s
   );
   assert.deepEqual(content.cases[0].sections, seedCases[0].sections);
   assert.ok(!JSON.stringify(queryResult).includes("PRIVATE DRAFT"));
+  assert.ok(
+    !JSON.stringify(queryResult).includes("Excluded before projection"),
+  );
+  const onlyHidden = await (
+    await groq.evaluate(groq.parse(publishedQuery), {
+      dataset: [{ ...published, sections: [hidden] }],
+    })
+  ).get();
+  assert.deepEqual(onlyHidden[0].sections, []);
+  assert.deepEqual(decodePublishedContent(onlyHidden).about?.sections, []);
   for (const value of [undefined, []]) {
     const doc = {
       ...seedAbout,
@@ -691,11 +774,16 @@ test("Studio offers eight layouts and previews stacked sections in authoring ord
       above ? ["headline", "body", "image"] : ["image", "headline", "body"],
     );
     assert.deepEqual(type.preview.select, {
+      hiddenOnSite: "hiddenOnSite",
       title: "headline",
       media: "image",
     });
     assert.deepEqual(
-      type.preview.prepare({ title: section.headline, media: nativeImage }),
+      type.preview.prepare({
+        title: section.headline,
+        media: nativeImage,
+        hiddenOnSite: undefined,
+      }),
       {
         title: section.headline,
         subtitle: title,
@@ -732,6 +820,48 @@ test("Studio offers eight layouts and previews stacked sections in authoring ord
     })),
   });
   assert.equal(invalid.status, "failed");
+});
+
+test("all eight layouts can hide incomplete content without disabling other About checks", async () => {
+  const items = aboutSectionTypes.map((type) => {
+    const toggle = type.fields[0];
+    assert.equal(toggle.name, "hiddenOnSite");
+    assert.equal(toggle.type, "boolean");
+    assert.equal(toggle.title, "Hide on website");
+    assert.equal(type.preview.select.hiddenOnSite, "hiddenOnSite");
+    const preview = (hiddenOnSite?: boolean) =>
+      type.preview.prepare({
+        title: "Example",
+        media: nativeImage,
+        hiddenOnSite,
+      });
+    assert.deepEqual(preview(false), preview());
+    assert.match(String(preview(true).subtitle), /^Hidden on website/);
+    assert.equal(preview(true).title, "Example");
+    return { _type: type.name, _key: type.name, hiddenOnSite: true };
+  });
+  const doc = {
+    _type: "about",
+    _id: "drafts.about",
+    title: "About",
+    sections: items,
+  };
+  const result = await validateNativeAbout(doc);
+  assert.equal(result.status, "passed", JSON.stringify(result.markers));
+  for (const invalid of [
+    { ...doc, title: "" },
+    { ...doc, gallery: [{ ...nativeImage, _key: "gallery", alt: "" }] },
+    {
+      ...doc,
+      sections: [
+        ...items,
+        { ...items[0], _key: "visible", hiddenOnSite: false },
+      ],
+    },
+    { ...doc, sections: [...items, items[0]] },
+    { ...doc, sections: [{ ...items[0], _type: "unknown" }] },
+  ])
+    assert.equal((await validateNativeAbout(invalid)).status, "failed");
 });
 
 test("Studio validates native section documents and keeps editor/body contracts independent", () => {
@@ -872,7 +1002,7 @@ test("About alignment survives native JSON and published adapters without changi
   assert.equal(blockAlignment(triple.leftBodyAlignments, "missing"), "left");
   assert.deepEqual(raw, original);
   assert.equal(
-    publishedQuery.includes("sections[]{..."),
+    publishedQuery.includes("sections[hiddenOnSite != true]{..."),
     true,
     "Presentation settings stay in the existing published-only projection",
   );

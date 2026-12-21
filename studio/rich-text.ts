@@ -1,13 +1,15 @@
 import { defineField } from "sanity";
 import { isSafeLink } from "../content/urls";
 import { AboutTextBlock } from "./about-text-block";
+import { inHiddenSection } from "./about-visibility";
 
 const string = (name: string, title: string) =>
   defineField({
     name,
     title,
     type: "string",
-    validation: (rule) => rule.required().max(12000),
+    validation: (rule, context) =>
+      (inHiddenSection(context) ? rule : rule.required()).max(12000),
   });
 const paragraph = (name: string, title: string, required = true) =>
   defineField({
@@ -70,14 +72,15 @@ export function richTextField(
                   name: "href",
                   title: "URL",
                   type: "string",
-                  validation: (rule) =>
-                    rule
-                      .required()
-                      .custom((value) =>
-                        typeof value === "string" && isSafeLink(value)
-                          ? true
-                          : "Use a local path, anchor or HTTPS URL",
-                      ),
+                  validation: (rule, context) => {
+                    const hidden = inHiddenSection(context);
+                    return (hidden ? rule : rule.required()).custom((value) => {
+                      if (hidden && !value) return true;
+                      return typeof value === "string" && isSafeLink(value)
+                        ? true
+                        : "Use a local path, anchor or HTTPS URL";
+                    });
+                  },
                 }),
               ],
             },

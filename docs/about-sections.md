@@ -23,11 +23,22 @@ Every body uses the same native Portable Text configuration as Posts for paragra
 
 Images require JPG, PNG or WebP with valid intrinsic dimensions up to 20,000 pixels and meaningful alternative text. The page displays the whole image. Standard Sanity uploads are public, including draft attachments; use images intended to be public. This implementation uploads nothing.
 
+## Hide or restore a section
+
+1. In **Publish → About → About sections**, open any section and turn on **Hide on website**. Its list entry shows **Hidden on website**. The section stays editable in its original position with its text, images and nested items intact.
+2. Review the entire About draft before publishing. **Publishing About applies every pending change to that document**, including visibility switches. Hidden sections and their dividers are omitted from the website after the published page refreshes. The hero and gallery are independent.
+3. To restore a section, turn off **Hide on website**, complete any required fields and review About again before publishing. Existing sections without the switch set remain visible.
+
+For example, if a skill is unfinished, hide the **Interactive skills carousel** to keep working on it while publishing other About sections. Turning the switch off restores required checks for the skill, including its name, badge, state, description and ranks. Visible sections still need to pass validation. Limits and structural checks can still flag invalid data in a hidden section.
+
+**Hidden content is still public in Sanity.** Anyone with access to the public dataset can read published hidden fields, and uploaded assets can be public even on drafts. Keep private material out of these fields.
+
 ## Existing content and empty state
 
 - If `sections` is absent (or null), the existing About layout, portrait, gallery, strengths, facts, life, builds and story link continue to render.
 - Once an ordered section list is saved, that list replaces only the lower About content after the independent hero and gallery, and renders in its stored order. On mobile, side-by-side layouts stack in source order.
 - An explicitly empty list renders the existing hero and gallery, with no lower body sections. A small About-only input adapter sends `set([])` when the last item is removed because Sanity normally unsets an object array in that case. Other array operations remain native.
+- Hiding every section also leaves the lower body empty. It keeps the original list saved and does not restore the legacy layout.
 - Explicitly unsetting the field restores the existing lower content after the hero and gallery. No initial empty array is assigned to old documents.
 
 **Existing About & story content** remains editable in a collapsed group. It is not converted, cleared or overwritten. `/about/story/` continues to read the existing story fields. Legacy lead and story labels are required when using the existing layout; they do not block a page composed solely from the new sections. No global navigation or canonical URL changes are included. Publishing an edited About document is a separate action; this PR does not publish anything.

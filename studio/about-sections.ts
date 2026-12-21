@@ -1,4 +1,5 @@
-import { defineField, defineType } from "sanity";
+import { defineField, defineType, type ValidationContext } from "sanity";
+import { hideOnWebsite, inHiddenSection, sectionSubtitle } from "./about-visibility";
 import {
   aboutBodySchema,
   aboutCarouselImagesSchema,
@@ -24,7 +25,8 @@ const headline = (name = "headline", title = "Headline") =>
     name,
     title,
     type: "string",
-    validation: (rule) => rule.required().max(12000),
+    validation: (rule, context) =>
+      (inHiddenSection(context) ? rule : rule.required()).max(12000),
   });
 const image = defineField({
   name: "image",
@@ -34,8 +36,9 @@ const image = defineField({
   description:
     "Add a public image with alternative text. The page shows the whole image.",
   fields: [headline("alt", "Alternative text")],
-  validation: (rule) =>
-    rule.required().custom((value) => {
+  validation: (rule, context) => {
+    if (inHiddenSection(context)) return rule;
+    return rule.required().custom((value) => {
       if (!value) return true; // The required rule reports the missing field.
       try {
         const result = postImageSchema.safeParse(
@@ -48,7 +51,8 @@ const image = defineField({
       } catch (error) {
         return error instanceof Error ? error.message : "Invalid image";
       }
-    }),
+    });
+  },
 });
 const imageWidth = defineField({
   name: "imageWidth",
@@ -92,8 +96,9 @@ const body = (name = "body", title = "Body") => ({
   ...richTextField(name, title, false, true),
   description:
     "Click a paragraph, heading, quote or list item to show Left / Center / Right alignment. Formatting stays in the native editor; resize or expand it for more writing space.",
-  validation: (rule: import("sanity").Rule) =>
-    rule
+  validation: (rule: import("sanity").Rule, context?: ValidationContext) => {
+    if (inHiddenSection(context)) return rule.max(300);
+    return rule
       .required()
       .max(300)
       .custom((value) => {
@@ -109,7 +114,8 @@ const body = (name = "body", title = "Body") => ({
         } catch (error) {
           return error instanceof Error ? error.message : "Invalid body image";
         }
-      }),
+      });
+  },
 });
 const bodyAlignments = (bodyName = "body") =>
   defineField({
@@ -177,12 +183,12 @@ function imageAndCopySection<Name extends string>(
     title,
     type: "object",
     components: { input: AboutSectionInput },
-    fields: first === "image" ? [...media, ...copy] : [...copy, ...media],
+    fields: [hideOnWebsite, ...(first === "image" ? [...media, ...copy] : [...copy, ...media])],
     preview: {
-      select: { title: "headline", media: "image" },
-      prepare: ({ title: heading, media }) => ({
+      select: { hiddenOnSite: "hiddenOnSite", title: "headline", media: "image" },
+      prepare: ({ title: heading, media, hiddenOnSite }) => ({
         title: heading || "Untitled section",
-        subtitle: title,
+        subtitle: sectionSubtitle(hiddenOnSite, title),
         media,
       }),
     },
@@ -197,6 +203,7 @@ export const aboutSectionTypes = [
     type: "object",
     components: { input: AboutSectionInput },
     fields: [
+      hideOnWebsite,
       headline("leftHeadline", "Left headline"),
       headlineAlignment("leftHeadlineAlignment", "Left headline alignment"),
       body("leftBody", "Left body"),
@@ -209,10 +216,10 @@ export const aboutSectionTypes = [
       bodyAlignments("rightBody"),
     ],
     preview: {
-      select: { title: "leftHeadline", media: "image" },
-      prepare: ({ title, media }) => ({
+      select: { hiddenOnSite: "hiddenOnSite", title: "leftHeadline", media: "image" },
+      prepare: ({ title, media, hiddenOnSite }) => ({
         title: title || "Untitled section",
-        subtitle: "Copy left / image / copy right",
+        subtitle: sectionSubtitle(hiddenOnSite, "Copy left / image / copy right"),
         media,
       }),
     },
@@ -235,6 +242,7 @@ export const aboutSectionTypes = [
     title: "Image only",
     type: "object",
     fields: [
+      hideOnWebsite,
       image,
       imageWidth,
       defineField({
@@ -246,8 +254,12 @@ export const aboutSectionTypes = [
       }),
     ],
     preview: {
-      select: { title: "caption", media: "image" },
-      prepare: ({ title, media }) => ({ title: title || "Image only", media }),
+      select: { hiddenOnSite: "hiddenOnSite", title: "caption", media: "image" },
+      prepare: ({ title, media, hiddenOnSite }) => ({
+        title: title || "Image only",
+        ...(hiddenOnSite === true ? { subtitle: "Hidden on website" } : {}),
+        media,
+      }),
     },
   }),
   defineType({
@@ -256,6 +268,7 @@ export const aboutSectionTypes = [
     type: "object",
     components: { input: AboutSectionInput },
     fields: [
+      hideOnWebsite,
       defineField({
         name: "headline",
         title: "Headline (optional)",
@@ -266,8 +279,8 @@ export const aboutSectionTypes = [
       {
         ...richTextField("body", "Body (optional)", false, true),
         validation: (rule: import("sanity").Rule) =>
-          rule.max(300).custom((value) => {
-            if (value == null) return true;
+          rule.max(300).custom((value, context) => {
+            if (value == null || inHiddenSection(context)) return true;
             try {
               const result = aboutOptionalBodySchema.safeParse(
                 nativeRichTextData(value, {
@@ -310,8 +323,8 @@ export const aboutSectionTypes = [
           },
         ],
         validation: (rule) =>
-          rule.max(aboutCarouselImageLimit).custom((value) => {
-            if (!Array.isArray(value)) return true;
+          rule.max(aboutCarouselImageLimit).custom((value, context) => {
+            if (!Array.isArray(value) || inHiddenSection(context)) return true;
             try {
               const result = aboutCarouselImagesSchema.safeParse(
                 value.map((item) =>
@@ -329,10 +342,10 @@ export const aboutSectionTypes = [
       }),
     ],
     preview: {
-      select: { title: "headline", media: "images.0" },
-      prepare: ({ title, media }) => ({
+      select: { hiddenOnSite: "hiddenOnSite", title: "headline", media: "images.0" },
+      prepare: ({ title, media, hiddenOnSite }) => ({
         title: title || "Image carousel",
-        subtitle: "Full images / manual navigation",
+        subtitle: sectionSubtitle(hiddenOnSite, "Full images / manual navigation"),
         media,
       }),
     },
@@ -344,26 +357,33 @@ export const aboutSectionTypes = [
     components: { input: AboutSectionInput },
     initialValue: { headline: "My skills" },
     fields: [
+      hideOnWebsite,
       defineField({ name: "headline", title: "Headline", type: "string", initialValue: "My skills", validation: (rule) => rule.max(12000) }),
       headlineAlignment(),
       {
         ...richTextField("body", "Body (optional)", false, true),
-        validation: (rule: import("sanity").Rule) => rule.max(300).custom((value) => {
-          if (value == null) return true;
+        validation: (rule: import("sanity").Rule) => rule.max(300).custom((value, context) => {
+          if (value == null || inHiddenSection(context)) return true;
           try { const result = aboutOptionalBodySchema.safeParse(nativeRichTextData(value, { projectId: "validation", dataset: "portfolio" })); return result.success ? true : result.error.issues[0].message; }
           catch (error) { return error instanceof Error ? error.message : "Invalid body image"; }
         }),
       },
       bodyAlignments(),
       defineField({ name: "trees", title: "Skill trees / categories", type: "array", of: [{ type: "aboutSkillTree" }], options: { sortable: true, layout: "list" }, description: "Add up to 8 trees and drag to order the slides. Each tree groups related skills. Empty trees and an empty carousel are hidden.",
-        validation: (rule) => rule.max(skillTreeLimits.trees).custom((value) => {
-          if (!Array.isArray(value)) return true;
+        validation: (rule) => rule.max(skillTreeLimits.trees).custom((value, context) => {
+          if (!Array.isArray(value) || inHiddenSection(context)) return true;
           try { const result = aboutSkillTreesSchema.safeParse(value.map((tree) => nativeSkillTreeData(tree, { projectId: "validation", dataset: "portfolio" }))); return result.success ? true : result.error.issues[0].message; }
           catch (error) { return error instanceof Error ? error.message : "Invalid skill tree"; }
         }),
       }),
     ],
-    preview: { select: { title: "headline" }, prepare: ({ title }) => ({ title: title || "My skills", subtitle: "Selectable badges / manual navigation" }) },
+    preview: {
+      select: { title: "headline", hiddenOnSite: "hiddenOnSite" },
+      prepare: ({ title, hiddenOnSite }) => ({
+        title: title || "My skills",
+        subtitle: sectionSubtitle(hiddenOnSite, "Selectable badges / manual navigation"),
+      }),
+    },
   }),
 ];
 

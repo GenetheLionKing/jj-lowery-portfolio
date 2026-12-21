@@ -57,6 +57,33 @@ for (const target of ["preview", "production"]) {
       NODE_OPTIONS: `--import=${preload.href}`,
     };
     const result = publishedRecords.map((record) => {
+      // The fixture transport returns raw results. Exercise filtering even
+      // before the GROQ change has reached a cached response.
+      if (record._id === "about") {
+        return {
+          ...record,
+          sections: [
+            {
+              _type: "aboutSkillsCarousel",
+              _key: "hidden-skills",
+              hiddenOnSite: true,
+              headline: "Hidden About fixture",
+              trees: [{ nodes: [{ tier: 1 }] }],
+            },
+            {
+              _type: "aboutImageOnly",
+              _key: "shown-image",
+              caption: "Visible About fixture",
+              image: {
+                src: "/images/profile-shoulder-640.webp",
+                alt: "Fixture portrait",
+                width: 1640,
+                height: 1294,
+              },
+            },
+          ],
+        };
+      }
       // Income is published and linked from the résumé without a grid placement.
       if (record._id === "case-vector-income-architecture") {
         return { ...record, tags: [] };
