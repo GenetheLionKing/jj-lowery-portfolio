@@ -16,12 +16,6 @@
   line-height: 1.55;
   letter-spacing: -0.015em;
 }
-.index-hero .text-link {
-  min-height: 44px;
-  font-size: 16px;
-  text-decoration: underline;
-  text-underline-offset: 0.22em;
-}
 .index-content {
   border-top: 1px solid var(--line);
   padding-block: 48px 72px;
@@ -131,8 +125,8 @@
     margin-top: 20px;
     font-size: 18px;
   }
-  .index-hero .text-link {
-    margin-top: 12px;
+  .index-hero .button {
+    margin-top: 20px;
   }
   .index-content {
     padding-block: 32px 48px;

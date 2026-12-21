@@ -151,6 +151,7 @@ async function verifyNavigationWithoutJavaScript() {
   }
   const home = await publicPage("/");
   const learn = await follow(home, "/learn/");
+  assert.match(learn, /<p class="index-hero-lead">\S/);
   const article = await follow(learn, articlePath);
   assert.match(article, /<h1[^>]*>Local fixture article<\/h1>/);
   assert.match(article, /This article exists only during route checks\./);
@@ -165,7 +166,11 @@ async function verifyNavigationWithoutJavaScript() {
   }
   assert.doesNotMatch(learn, /href="\/work\/bgm-budget-pacing\/"/);
   await follow(home, budgetPath);
-  assert.match(portfolio, /<a\b[^>]*href="\/resume\/"[^>]*>View my résumé/);
+  assert.doesNotMatch(portfolio, /class="index-hero-lead"/);
+  assert.match(
+    portfolio,
+    /<a\b(?=[^>]*class="button button-dark")[^>]*href="\/resume\/"[^>]*>View my résumé/,
+  );
   const resume = await follow(portfolio, "/resume/");
   await follow(resume, incomePath);
   assert.match(
