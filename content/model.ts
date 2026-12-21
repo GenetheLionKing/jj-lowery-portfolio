@@ -215,15 +215,15 @@ export const aboutSkillTreesSchema = z.array(aboutSkillTreeSchema).max(skillTree
   (trees) => new Set(trees.map((tree) => tree._key)).size === trees.length,
   "Skill tree keys must be unique",
 );
+const imageAndCopyFields = {
+  ...sectionFields,
+  headline: text,
+  headlineAlignment: alignment,
+  body: aboutBodySchema,
+  bodyAlignments: blockAlignments,
+};
 export const aboutSectionSchema = z.discriminatedUnion("_type", [
-  z.object({
-    ...sectionFields,
-    _type: z.literal("aboutImageLeft"),
-    headline: text,
-    headlineAlignment: alignment,
-    body: aboutBodySchema,
-    bodyAlignments: blockAlignments,
-  }),
+  z.object({ ...imageAndCopyFields, _type: z.literal("aboutImageLeft") }),
   z.object({
     ...sectionFields,
     _type: z.literal("aboutCopyImageCopy"),
@@ -236,14 +236,9 @@ export const aboutSectionSchema = z.discriminatedUnion("_type", [
     rightBody: aboutBodySchema,
     rightBodyAlignments: blockAlignments,
   }),
-  z.object({
-    ...sectionFields,
-    _type: z.literal("aboutImageRight"),
-    headline: text,
-    headlineAlignment: alignment,
-    body: aboutBodySchema,
-    bodyAlignments: blockAlignments,
-  }),
+  z.object({ ...imageAndCopyFields, _type: z.literal("aboutImageRight") }),
+  z.object({ ...imageAndCopyFields, _type: z.literal("aboutTextAboveImage") }),
+  z.object({ ...imageAndCopyFields, _type: z.literal("aboutTextBelowImage") }),
   z.object({
     ...sectionFields,
     _type: z.literal("aboutImageOnly"),

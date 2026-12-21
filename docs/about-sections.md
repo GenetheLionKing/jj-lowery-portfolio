@@ -4,14 +4,20 @@ The About editor can compose its page body from an ordered list of sections. The
 
 ## Layouts and fields
 
-| Section layout                 | Editable content                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------- |
-| Image left / copy right        | Image and alternative text; headline; rich body                                                   |
-| Copy left / image / copy right | Left headline and rich body; image and alternative text; independent right headline and rich body |
-| Copy left / image right        | Headline; rich body; image and alternative text                                                   |
-| Image only                     | Image and alternative text; optional caption                                                      |
+Open **Publish → About → About sections → Add item…**. Choose a layout, fill in the fields and drag the section into position. The list preview shows the headline, layout and thumbnail for each image-and-text section. Layouts can repeat. The existing hero and About image gallery stay above the list.
 
-Open **About → About sections**, then use the native **Add item…** button beneath the list to choose a layout. Edit the section and drag its handle into the desired position. Native keys identify items across edits and moves. Layouts can repeat; the new list has no six-section cap or restriction against duplicate layout types. The existing hero (page title, opening paragraphs and portrait) and tagged gallery remain above the sections.
+| Section layout | Editable content in reading order |
+| --- | --- |
+| Image left / copy right | Image, headline and rich body |
+| Copy left / image / copy right | Left headline and rich body, image, right headline and rich body |
+| Copy left / image right | Headline and rich body, then image |
+| Title and text above image | Headline and rich body together above one image |
+| Title and text below image | One image above the headline and rich body |
+| Image only | Image and optional caption |
+| Image carousel | Optional introduction and [ordered images](about-carousels.md) |
+| Interactive skills carousel | Heading, optional introduction and [skill trees](about-carousels.md) |
+
+The two stacked layouts keep the same order on desktop and mobile. Fill in **Headline**, **Body**, **Image** and **Alternative text**. Use **Headline alignment** and the paragraph controls independently. The text column is centered and up to 680 pixels wide. Leave **Image width (px)** blank for a centered image up to 800 pixels wide, or enter a whole number from 160 to 800. Images scale down to fit the screen and keep their proportions.
 
 Every body uses the same native Portable Text configuration as Posts for paragraphs, headings, subheadings, quotes, bold, emphasis, links and lists, with inline images and captions. The two bodies in the three-column layout are separate fields. Resize the native editor vertically or use its expand control to gain writing space. These controls affect the editor only. About does not expose the Post's existing system illustrations.
 
@@ -20,7 +26,7 @@ Images require JPG, PNG or WebP with valid intrinsic dimensions up to 20,000 pix
 ## Existing content and empty state
 
 - If `sections` is absent (or null), the existing About layout, portrait, gallery, strengths, facts, life, builds and story link continue to render.
-- Once an ordered section list is saved, that list replaces only the lower About content after the independent hero and gallery, and renders in its stored order. Mobile stacks each layout in the same order as its source: image/copy, copy/image/copy, or copy/image.
+- Once an ordered section list is saved, that list replaces only the lower About content after the independent hero and gallery, and renders in its stored order. On mobile, side-by-side layouts stack in source order.
 - An explicitly empty list renders the existing hero and gallery, with no lower body sections. A small About-only input adapter sends `set([])` when the last item is removed because Sanity normally unsets an object array in that case. Other array operations remain native.
 - Explicitly unsetting the field restores the existing lower content after the hero and gallery. No initial empty array is assigned to old documents.
 
@@ -28,7 +34,7 @@ Images require JPG, PNG or WebP with valid intrinsic dimensions up to 20,000 pix
 
 ## Registered components
 
-The public renderer registers four typed section renderers in [about-sections.tsx](../components/about-sections.tsx). Studio registers matching object schemas in [about-sections.ts](../studio/about-sections.ts), and the public model validates their discriminated types in [model.ts](../content/model.ts). Unknown component types fail validation.
+The public renderer registers eight section types in [about-sections.tsx](../components/about-sections.tsx). Studio registers matching object schemas in [about-sections.ts](../studio/about-sections.ts), and the public model validates their discriminated types in [model.ts](../content/model.ts). Unknown component types fail validation.
 
 A future code component should be added by name to this registry, with a matching schema and explicitly typed settings. Its implementation belongs in the repository. Do not store executable JavaScript, arbitrary HTML or a general code editor in Sanity. No chart content or extra component type has been added here.
 

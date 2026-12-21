@@ -24,6 +24,17 @@
   .about-authored-section--aboutImageOnly {
     grid-template-columns: minmax(0, 1fr);
   }
+  .about-authored-section--aboutTextAboveImage,
+  .about-authored-section--aboutTextBelowImage {
+    grid-template-columns: minmax(0, 800px);
+    justify-content: center;
+    gap: 32px;
+  }
+  .about-authored-section--aboutTextAboveImage > .about-section-copy,
+  .about-authored-section--aboutTextBelowImage > .about-section-copy {
+    width: min(100%, 680px);
+    justify-self: center;
+  }
   .about-authored-section--aboutImageLeft > .about-section-copy {
     width: min(100%, 400px);
     justify-self: center;

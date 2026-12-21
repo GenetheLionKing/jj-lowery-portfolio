@@ -21,6 +21,7 @@ import { decodePublishedContent, publishedQuery } from "../content/read";
 import { seedAbout, seedCases, seedArticles } from "../content/seed";
 import { aboutProposal } from "../content/about-proposal";
 import { AboutSectionsInput } from "../studio/about-sections-input";
+import { aboutSectionsField, aboutSectionTypes } from "../studio/about-sections";
 import { schemaTypes } from "../studio/schema";
 import {
   createSchema,
@@ -119,6 +120,22 @@ const sections: AboutSection[] = [
     caption: "Optional image caption",
   },
 ];
+const stacked = [
+  {
+    _type: "aboutTextAboveImage",
+    _key: "above",
+    headline: "Above",
+    body,
+    image,
+  },
+  {
+    _type: "aboutTextBelowImage",
+    _key: "below",
+    headline: "Below",
+    body,
+    image,
+  },
+] satisfies AboutSection[];
 const render = (value: unknown) =>
   renderToStaticMarkup(
     createElement(AboutView, {
@@ -328,7 +345,7 @@ test("layouts repeat beyond six with stable keys, stored order and unchanged sou
   );
 });
 
-test("all four layouts emit their source order, full images, alt and optional caption without hydration", () => {
+test("the original four layouts retain source order, full images, alt and optional caption without hydration", () => {
   const html = render({ ...seedAbout, sections });
   const parts = html.split('<section class="about-authored-section ').slice(1);
   assert.equal(parts.length, 4);
@@ -342,6 +359,42 @@ test("all four layouts emit their source order, full images, alt and optional ca
     assert.match(part, /width="1640" height="1294"/);
   }
   assert.ok(!html.includes("<script"));
+});
+
+test("stacked sections keep the headline and rich body together in reading order", () => {
+  const rich = {
+    ...paragraph("Read more"),
+    children: [{ ...body[0].children[0], text: "Read more", marks: ["more"] }],
+    markDefs: [{ _type: "link", _key: "more", href: "/portfolio/" }],
+  };
+  const html = render({
+    ...seedAbout,
+    sections: stacked.map((section) => ({
+      ...section,
+      headlineAlignment: "center",
+      body: [rich],
+      bodyAlignments: [
+        { _type: "aboutTextAlignment", _key: rich._key, alignment: "right" },
+      ],
+    })),
+  });
+  const parts = html.split('<section class="about-authored-section ').slice(1);
+  assert.equal(parts.length, 2);
+  for (const [index, section] of stacked.entries()) {
+    const part = parts[index].split("</section>")[0];
+    assert.ok(part.startsWith("about-authored-section--" + section._type));
+    assert.equal(part.match(/<img\b/g)?.length, 1);
+    assert.match(part, /alt="Test portrait"/);
+    const heading = part.indexOf(
+      `<h2 style="text-align:center">${section.headline}</h2>`,
+    );
+    const link = part.indexOf(
+      '<p style="text-align:right"><a href="/portfolio/">Read more</a></p>',
+    );
+    const figure = part.indexOf("<figure");
+    assert.ok(heading >= 0 && link > heading && figure >= 0);
+    assert.ok(index === 0 ? link < figure : figure < heading);
+  }
 });
 
 test("independent rich bodies preserve formatting, links, lists, quotes and inline images", () => {
@@ -510,11 +563,12 @@ test("actual published GROQ resolves nested assets and rich copy, retains case s
     url: "https://cdn.sanity.io/images/validation/portfolio/test-1640x1294.webp",
     metadata: { dimensions: { width: 1640, height: 1294 } },
   };
+  const mixed = [...sections, ...stacked];
   const published = {
     ...seedAbout,
     _type: "about",
     _id: "about",
-    sections: sections.map((section) => ({ ...section, image: nativeImage })),
+    sections: mixed.map((section) => ({ ...section, image: nativeImage })),
   };
   const dataset = [
     asset,
@@ -528,7 +582,7 @@ test("actual published GROQ resolves nested assets and rich copy, retains case s
   const content = decodePublishedContent(queryResult);
   assert.deepEqual(
     content.about?.sections,
-    sections.map((section) => ({
+    mixed.map((section) => ({
       ...section,
       image: { ...image, src: asset.url },
     })),
@@ -598,6 +652,86 @@ test("native removal keeps intentional empty state and delegates ordinary remova
   assert.deepEqual(removals, ["first", "stale-key"]);
   mount([{ _key: "last" }], true).onItemRemove("last");
   assert.equal(changes.length, 1);
+});
+
+test("Studio offers eight layouts and previews stacked sections in authoring order", async () => {
+  assert.deepEqual(
+    aboutSectionsField.of.map((member) => member.type),
+    [
+      "aboutImageLeft",
+      "aboutCopyImageCopy",
+      "aboutImageRight",
+      "aboutTextAboveImage",
+      "aboutTextBelowImage",
+      "aboutImageOnly",
+      "aboutImageCarousel",
+      "aboutSkillsCarousel",
+    ],
+  );
+  const doc = {
+    _id: "drafts.about",
+    _type: "about",
+    title: "About",
+    introduction: [],
+    sections: stacked.map((section) => ({ ...section, image: nativeImage })),
+  };
+  const valid = await validateNativeAbout(doc);
+  assert.equal(valid.status, "passed", JSON.stringify(valid.markers));
+  for (const section of stacked) {
+    const type = aboutSectionTypes.find((item) => item.name === section._type)!;
+    const above = section._type === "aboutTextAboveImage";
+    const title = above
+      ? "Title and text above image"
+      : "Title and text below image";
+    assert.equal(type.title, title);
+    assert.deepEqual(
+      type.fields
+        .map((field) => field.name)
+        .filter((name) => ["headline", "body", "image"].includes(name)),
+      above ? ["headline", "body", "image"] : ["image", "headline", "body"],
+    );
+    assert.deepEqual(type.preview.select, {
+      title: "headline",
+      media: "image",
+    });
+    assert.deepEqual(
+      type.preview.prepare({ title: section.headline, media: nativeImage }),
+      {
+        title: section.headline,
+        subtitle: title,
+        media: nativeImage,
+      },
+    );
+    for (const invalid of [
+      { headline: " " },
+      { body: [] },
+      { image: undefined },
+      { image: { ...image, alt: " " } },
+      {
+        body: [
+          {
+            ...paragraph("Unsafe"),
+            markDefs: [
+              { _type: "link", _key: "link", href: "javascript:alert(1)" },
+            ],
+          },
+        ],
+      },
+    ]) {
+      assert.equal(
+        aboutSectionSchema.safeParse({ ...section, ...invalid }).success,
+        false,
+      );
+    }
+  }
+  const invalid = await validateNativeAbout({
+    ...doc,
+    sections: doc.sections.map((section) => ({
+      ...section,
+      image: { ...nativeImage, alt: "" },
+    })),
+  });
+  assert.equal(invalid.status, "failed");
 });
 
 test("Studio validates native section documents and keeps editor/body contracts independent", () => {
@@ -1447,6 +1581,8 @@ test("Studio compiles scoped native block controls, independent headline radios 
     "aboutImageLeft",
     "aboutCopyImageCopy",
     "aboutImageRight",
+    "aboutTextAboveImage",
+    "aboutTextBelowImage",
     "aboutImageOnly",
   ]) {
     const type = schemaTypes.find((type) => type.name === name)!;
@@ -1497,7 +1633,7 @@ test("Studio compiles scoped native block controls, independent headline radios 
 });
 
 test("optional image widths preserve intrinsic dimensions and reject unsafe sizes and presentation values", () => {
-  for (const section of sections) {
+  for (const section of [...sections, ...stacked]) {
     const legacy = aboutSectionSchema.parse(section);
     assert.ok("imageWidth" in legacy || "image" in legacy);
     assert.equal(legacy.imageWidth, undefined);

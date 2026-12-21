@@ -158,29 +158,39 @@ const bodyAlignments = (bodyName = "body") =>
       }),
   });
 
-export const aboutSectionTypes = [
-  defineType({
-    name: "aboutImageLeft",
-    title: "Image left / copy right",
+const stackedImageWidth = {
+  ...imageWidth,
+  description:
+    "Leave blank for a centered image up to 800 pixels wide, or enter a whole number from 160 to 800. The full image scales down to fit narrow screens.",
+};
+
+function imageAndCopySection<Name extends string>(
+  name: Name,
+  title: string,
+  first: "image" | "copy",
+  width = imageWidth,
+) {
+  const copy = [headline(), headlineAlignment(), body(), bodyAlignments()];
+  const media = [image, width];
+  return defineType({
+    name,
+    title,
     type: "object",
     components: { input: AboutSectionInput },
-    fields: [
-      image,
-      imageWidth,
-      headline(),
-      headlineAlignment(),
-      body(),
-      bodyAlignments(),
-    ],
+    fields: first === "image" ? [...media, ...copy] : [...copy, ...media],
     preview: {
       select: { title: "headline", media: "image" },
-      prepare: ({ title, media }) => ({
-        title: title || "Untitled section",
-        subtitle: "Image left / copy right",
+      prepare: ({ title: heading, media }) => ({
+        title: heading || "Untitled section",
+        subtitle: title,
         media,
       }),
     },
-  }),
+  });
+}
+
+export const aboutSectionTypes = [
+  imageAndCopySection("aboutImageLeft", "Image left / copy right", "image"),
   defineType({
     name: "aboutCopyImageCopy",
     title: "Copy left / image / copy right",
@@ -207,28 +217,19 @@ export const aboutSectionTypes = [
       }),
     },
   }),
-  defineType({
-    name: "aboutImageRight",
-    title: "Copy left / image right",
-    type: "object",
-    components: { input: AboutSectionInput },
-    fields: [
-      headline(),
-      headlineAlignment(),
-      body(),
-      bodyAlignments(),
-      image,
-      imageWidth,
-    ],
-    preview: {
-      select: { title: "headline", media: "image" },
-      prepare: ({ title, media }) => ({
-        title: title || "Untitled section",
-        subtitle: "Copy left / image right",
-        media,
-      }),
-    },
-  }),
+  imageAndCopySection("aboutImageRight", "Copy left / image right", "copy"),
+  imageAndCopySection(
+    "aboutTextAboveImage",
+    "Title and text above image",
+    "copy",
+    stackedImageWidth,
+  ),
+  imageAndCopySection(
+    "aboutTextBelowImage",
+    "Title and text below image",
+    "image",
+    stackedImageWidth,
+  ),
   defineType({
     name: "aboutImageOnly",
     title: "Image only",
