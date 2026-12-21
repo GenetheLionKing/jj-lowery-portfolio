@@ -65,19 +65,34 @@ type SectionRenderers = {
   }) => React.ReactNode;
 };
 
-// Extensions register a schema and typed renderer here, never executable CMS code.
-const sectionRenderers = {
-  aboutImageLeft: ({ section }) => (
+type ImageAndCopyProps = {
+  section: Extract<AboutSection, { image: PublicImage; headline: string }>;
+};
+
+function ImageFirst({ section }: ImageAndCopyProps) {
+  return (
     <>
       <Media image={section.image} />
-      <Copy
-        headline={section.headline}
-        headlineAlignment={section.headlineAlignment}
-        body={section.body}
-        bodyAlignments={section.bodyAlignments}
-      />
+      <Copy {...section} />
     </>
-  ),
+  );
+}
+
+function CopyFirst({ section }: ImageAndCopyProps) {
+  return (
+    <>
+      <Copy {...section} />
+      <Media image={section.image} />
+    </>
+  );
+}
+
+// Extensions register a schema and typed renderer here, never executable CMS code.
+const sectionRenderers = {
+  aboutImageLeft: ImageFirst,
+  aboutImageRight: CopyFirst,
+  aboutTextAboveImage: CopyFirst,
+  aboutTextBelowImage: ImageFirst,
   aboutCopyImageCopy: ({ section }) => (
     <>
       <Copy
@@ -93,17 +108,6 @@ const sectionRenderers = {
         body={section.rightBody}
         bodyAlignments={section.rightBodyAlignments}
       />
-    </>
-  ),
-  aboutImageRight: ({ section }) => (
-    <>
-      <Copy
-        headline={section.headline}
-        headlineAlignment={section.headlineAlignment}
-        body={section.body}
-        bodyAlignments={section.bodyAlignments}
-      />
-      <Media image={section.image} />
     </>
   ),
   aboutImageOnly: ({ section }) => (
@@ -127,11 +131,12 @@ function SectionContent({ section }: { section: AboutSection }) {
   // Narrow each discriminated prop before calling its registered renderer.
   switch (section._type) {
     case "aboutImageLeft":
-      return sectionRenderers.aboutImageLeft({ section });
+    case "aboutImageRight":
+    case "aboutTextAboveImage":
+    case "aboutTextBelowImage":
+      return sectionRenderers[section._type]({ section });
     case "aboutCopyImageCopy":
       return sectionRenderers.aboutCopyImageCopy({ section });
-    case "aboutImageRight":
-      return sectionRenderers.aboutImageRight({ section });
     case "aboutImageOnly":
       return sectionRenderers.aboutImageOnly({ section });
     case "aboutImageCarousel":
